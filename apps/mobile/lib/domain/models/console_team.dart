@@ -324,12 +324,16 @@ class PolicyOverride {
 /// Réglages qu'une exception peut changer (clé → libellé, type).
 const kUserOverrideKeys = <String, (String, bool)>{
   'photo_daily_limit': ('Photos par jour', false),
+  'video_daily_limit': ('Vidéos par jour', false),
+  'document_daily_limit': ('Documents par jour', false),
   'group_create_enabled': ('Création de groupes', true),
   'calls_video_enabled': ('Appels vidéo', true),
 };
 const kGroupOverrideKeys = <String, (String, bool)>{
   'group_max_members': ('Membres au plus (jusqu’à 500)', false),
   'photo_enabled': ('Photos', true),
+  'video_upload_enabled': ('Vidéos', true),
+  'document_upload_enabled': ('Documents', true),
   'link_preview_enabled': ('Aperçus des liens', true),
 };
 
@@ -450,6 +454,7 @@ const kUsageMetrics = <String, String>{
   'messages_voice': 'Vocaux',
   'messages_photo': 'Photos',
   'messages_video': 'Vidéos',
+  'messages_document': 'Documents',
   'messages_gif': 'GIF',
   'messages_sticker': 'Autocollants',
   'messages_poll': 'Sondages',

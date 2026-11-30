@@ -190,7 +190,7 @@ void main() {
     await _scrollTo(tester, 'group.clear');
     expect(find.byKey(const Key('group.clear')), findsOneWidget);
     await _scrollTo(tester, 'fiche.media.all');
-    expect(find.text('Aucune photo ni vocal pour l’instant'), findsOneWidget);
+    expect(find.text('Aucun média pour l’instant'), findsOneWidget);
   });
 
   testWidgets('Paramètres : écrire son À propos', (tester) async {

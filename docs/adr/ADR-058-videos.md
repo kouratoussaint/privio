@@ -66,3 +66,10 @@ lecture refusée aux tiers et sans jeton, refus remboursés, 3e vidéo refusée,
 fichiers effacés par `media-purge`) ; module `_shared/mp4video.ts` vérifié sur des vidéos
 ffmpeg (images décodées identiques, HEVC, MP4 fragmenté, fichier tronqué et son seul
 refusés) ; tests Flutter `videos_test.dart` ; module Kotlin compilé contre Media3 1.9.2.
+
+## Complément du 30/11/2026 (7.5-bis, réglages de la console)
+« Taille maximale d'une vidéo » quitte « Avancé » pour « Médias », à côté du nombre de
+vidéos par jour et de la durée ; les tailles de plusieurs Mo se règlent par pas d'1 Mo.
+Exceptions (Pilotage) : vidéos par jour pour un compte, vidéos permises ou non dans un
+groupe (le serveur applique l'exception du compte au quota et celle du groupe à l'envoi).
+

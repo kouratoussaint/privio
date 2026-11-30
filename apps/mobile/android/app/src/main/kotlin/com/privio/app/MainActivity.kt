@@ -44,6 +44,8 @@ import io.flutter.plugin.common.MethodChannel
  * Lot 9.3 : « callAudio » — pendant un appel, touches de volume sur le flux d'appel.
  *
  * Lot 7.5 : canal « privio/video » (VideoChannel) — préparation des vidéos avant envoi.
+ *
+ * Lot 7.6 : canal « privio/document » (DocumentChannel) — documents PDF.
  */
 class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +56,9 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
         createMessagesChannel()
     }
+
+    // Lot 7.6 : le lanceur du sélecteur de documents doit exister avant le démarrage.
+    private val documents = DocumentChannel(this)
 
     private var proximityLock: PowerManager.WakeLock? = null
     private var callChannel: MethodChannel? = null
@@ -91,6 +96,8 @@ class MainActivity : FlutterFragmentActivity() {
         // Lot 5.6 : modèle et version d'Android, pour l'assistance (console).
         // Lot 7.5 : préparation des vidéos (recompression, aperçu).
         VideoChannel(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
+        // Lot 7.6 : documents PDF (sélecteur du système, lecteur intégré à Android).
+        documents.attach(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "privio/device")
             .setMethodCallHandler { call, result ->
                 if (call.method == "info") {

@@ -19,6 +19,7 @@ const _ecoGreen = Color(0xFF2E9D5B);
 String _kindLabel(String k) => switch (k) {
   'photo' => L.t.photos,
   'video' => L.t.videos,
+  'document' => L.t.documents,
   'voice' => L.t.messagesVocaux,
   'gif' => 'GIF',
   'call' => L.t.appels,

@@ -79,14 +79,14 @@ class VideoMessageContent extends ConsumerWidget {
     final meta = outgoing ? p.bubbleOutMeta : p.bubbleInMeta;
     final h = photoBubbleHeight(width, height);
     final thumb = ref.watch(videoThumbProvider(video));
-    final stored = ref.watch(videoStoredProvider(video));
-    final downloading = ref.watch(videoDownloadsProvider).contains(video.key);
-    final sending = pendingId == null ? null : ref.watch(videoUploadProgressProvider)[pendingId];
+    final stored = ref.watch(mediaStoredProvider(video));
+    final downloading = ref.watch(mediaDownloadsProvider).contains(video.key);
+    final sending = pendingId == null ? null : ref.watch(mediaUploadProgressProvider)[pendingId];
     final here = stored.value ?? false;
 
     Future<void> download() async {
       try {
-        await ref.read(videoDownloadsProvider.notifier).download(video);
+        await ref.read(mediaDownloadsProvider.notifier).download(video);
       } on Object catch (e) {
         onError?.call(toAppFailure(e));
       }
@@ -753,7 +753,7 @@ class VideoThumbTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final video = PhotoRef.message(message);
     final thumb = ref.watch(videoThumbProvider(video));
-    final here = ref.watch(videoStoredProvider(video)).value ?? false;
+    final here = ref.watch(mediaStoredProvider(video)).value ?? false;
     return ClipRRect(
       borderRadius: BorderRadius.circular(PrivioRadius.small),
       child: InkWell(
@@ -761,7 +761,7 @@ class VideoThumbTile extends ConsumerWidget {
         onTap: () async {
           if (!here) {
             try {
-              await ref.read(videoDownloadsProvider.notifier).download(video);
+              await ref.read(mediaDownloadsProvider.notifier).download(video);
             } on Object catch (e) {
               if (context.mounted) {
                 ScaffoldMessenger.of(context)
@@ -774,7 +774,7 @@ class VideoThumbTile extends ConsumerWidget {
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => VideoPlayerScreen(
-                load: () => readVideo(ref.read(localCacheProvider), video),
+                load: () => readStoredMedia(ref.read(localCacheProvider), video),
                 playKey: video.key,
                 title: title,
                 sentAt: message.sentAt,

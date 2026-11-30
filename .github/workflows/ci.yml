@@ -58,9 +58,9 @@ jobs:
           test "$(psql "$DB" -tAc "select schedule from cron.job where jobname='privio_media_purge'")" = "* * * * *"
           test "$(psql "$DB" -tAc "select public from storage.buckets where id='voice'")" = "f"
           test "$(psql "$DB" -tAc "select count(*) from storage.buckets where id in ('photos','avatars') and not public")" = "2"
-          test "$(psql "$DB" -tAc "select count(*) from storage.buckets where id in ('videos','video-parts') and not public")" = "2"
+          test "$(psql "$DB" -tAc "select count(*) from storage.buckets where id in ('videos','video-parts','documents') and not public")" = "3"
           echo "✅ purge pg_cron chaque minute ; ✅ politique Realtime « user:<id> » active"
-          echo "✅ effacement physique des fichiers planifié chaque minute ; ✅ buckets « voice », « photos », « avatars », « videos », « video-parts » privés"
+          echo "✅ effacement physique des fichiers planifié chaque minute ; ✅ buckets « voice », « photos », « avatars », « videos », « video-parts », « documents » privés"
       - name: Lint SQL
         run: supabase db lint --level error --fail-on error
       - if: always()

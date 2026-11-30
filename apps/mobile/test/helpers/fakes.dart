@@ -32,6 +32,7 @@ import 'package:privio/domain/models/moderation.dart';
 import 'package:privio/state/console_providers.dart';
 import 'package:privio/data/services/push_service.dart';
 import 'package:privio/data/services/photo_picker.dart';
+import 'package:privio/data/services/document_service.dart';
 import 'package:privio/data/services/video_service.dart';
 import 'package:privio/ui/features/conversations/video_widgets.dart' show videoViewBuilderProvider;
 import 'package:privio/data/storage/local_flags.dart';
@@ -1905,6 +1906,95 @@ class FakeMessagingApi implements MessagingApi {
     return bytes;
   }
 
+  // ---------------------------------------------------------------- documents (lot 7.6)
+  int documentLimit = 5;
+  int documentsUsed = 0;
+  final Map<String, Uint8List> storedDocuments = {};
+  final List<String> documentDownloads = [];
+  final List<String> sentDocumentNames = [];
+
+  @override
+  Future<PhotoQuota> getDocumentQuota() async {
+    _net();
+    return PhotoQuota(limit: documentLimit, used: documentsUsed);
+  }
+
+  @override
+  Future<ChatMessage> sendDocument({
+    required String conversationId,
+    required String clientMsgId,
+    required Uint8List pdf,
+    required String name,
+    String? replyToId,
+    int? ttlSeconds,
+    void Function(double progress)? onProgress,
+  }) async {
+    _net();
+    final list = messages[conversationId] ??= [];
+    final existing = list.where((m) => m.id == 'srv-$clientMsgId').firstOrNull;
+    if (existing != null) return existing;
+    if (documentsUsed >= documentLimit) {
+      throw const AppFailure(FailureCode.documentQuotaReached);
+    }
+    documentsUsed++;
+    sentDocumentNames.add(name);
+    onProgress?.call(0.5);
+    onProgress?.call(1);
+    final now = DateTime.now();
+    final path = '$conversationId/$clientMsgId.pdf';
+    storedDocuments[path] = pdf;
+    final m = ChatMessage(
+      id: 'srv-$clientMsgId',
+      kind: 'document',
+      senderId: me,
+      body: name,
+      replyToId: replyToId,
+      sentAt: now,
+      expiresAt: now.add(
+        Duration(
+          seconds: ttlSeconds == null || ttlSeconds > conversationTtl
+              ? conversationTtl
+              : ttlSeconds,
+        ),
+      ),
+      updatedAt: now,
+      mediaPath: path,
+      bytes: pdf.length,
+    );
+    list.add(m);
+    return m;
+  }
+
+  @override
+  Future<Uint8List> downloadDocument(String mediaPath) async {
+    documentDownloads.add(mediaPath);
+    _net();
+    final bytes = storedDocuments[mediaPath];
+    if (bytes == null) throw const AppFailure(FailureCode.mediaNotFound);
+    return bytes;
+  }
+
+  /// Document reçu de Bob.
+  ChatMessage receiveDocument(String conversationId, {String name = 'Facture novembre.pdf'}) {
+    final now = DateTime.now();
+    final id = 'doc-${DateTime.now().microsecondsSinceEpoch}';
+    final path = '$conversationId/$id.pdf';
+    storedDocuments[path] = Uint8List.fromList(List.filled(2400, 5));
+    final m = ChatMessage(
+      id: id,
+      kind: 'document',
+      senderId: bob.id,
+      body: name,
+      sentAt: now,
+      expiresAt: now.add(Duration(seconds: conversationTtl)),
+      updatedAt: now,
+      mediaPath: path,
+      bytes: 2516582,
+    );
+    (messages[conversationId] ??= []).add(m);
+    return m;
+  }
+
   // ---------------------------------------------------------------- vidéos (lot 7.5)
   int videoLimit = 2;
   int videosUsed = 0;
@@ -2932,6 +3022,59 @@ Uint8List testJpeg({int width = 40, int height = 30}) {
 }
 
 /// Faux sélecteur : renvoie [photo] (null = la personne renonce).
+/// Lot 7.6 : documents — choix, pages et lecture simulés.
+class FakeDocumentService implements DocumentService {
+  /// Document rendu par le sélecteur (null : la personne renonce).
+  PickedDocument? picked = const PickedDocument(
+    path: '/tmp/privio_test.pdf',
+    name: 'Facture novembre.pdf',
+    bytes: 2400,
+  );
+  AppFailure? pickFailure;
+  AppFailure? pagesFailure;
+  int pages = 3;
+  final List<String> taken = [];
+  final List<String> readables = [];
+  final List<String> released = [];
+  final List<int> rendered = [];
+
+  @override
+  Future<PickedDocument?> pick({required int maxBytes}) async {
+    if (pickFailure != null) throw pickFailure!;
+    return picked;
+  }
+
+  @override
+  Future<int> pageCount(String path) async {
+    if (pagesFailure != null) throw pagesFailure!;
+    return pages;
+  }
+
+  @override
+  Future<Uint8List> renderPage(String path, int page, int width) async {
+    rendered.add(page);
+    return testJpeg();
+  }
+
+  @override
+  Future<void> close(String path) async {}
+
+  @override
+  Future<Uint8List> take(String path) async {
+    taken.add(path);
+    return Uint8List.fromList(List.filled(2400, 5));
+  }
+
+  @override
+  Future<String> readable(String key, Uint8List bytes) async {
+    readables.add(key);
+    return '/tmp/privio_read_$key.pdf';
+  }
+
+  @override
+  Future<void> release(String path) async => released.add(path);
+}
+
 /// Lot 7.5 : vidéos — choix et préparation simulés, lecture sans lecteur réel.
 class FakeVideoService implements VideoService {
   /// Chemin rendu par le sélecteur (null : la personne renonce).
@@ -4108,6 +4251,7 @@ class TestDeps {
   final sounds = FakeSoundPlayer();
   final photos = FakePhotoPicker();
   final videos = FakeVideoService();
+  final documents = FakeDocumentService();
   final lockStore = MemoryAppLockStore();
   final biometrics = FakeBiometricGate();
   final network = FakeNetworkMonitor();
@@ -4159,6 +4303,7 @@ class TestDeps {
     soundPlayerProvider.overrideWithValue(sounds),
     photoPickerProvider.overrideWithValue(photos),
     videoServiceProvider.overrideWithValue(videos),
+    documentServiceProvider.overrideWithValue(documents),
     // Lot 7.5 : le vrai lecteur exige le téléphone.
     videoViewBuilderProvider.overrideWithValue(
       (file) => Text('lecture ${file.path}', key: const Key('video.player.fake')),

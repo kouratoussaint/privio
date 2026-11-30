@@ -2209,7 +2209,7 @@ abstract class AppLocalizations {
   /// Écran : ui/features/conversations/conversation_details.dart
   ///
   /// In fr, this message translates to:
-  /// **'Aucune photo ni vocal pour l’instant'**
+  /// **'Aucun média pour l’instant'**
   String get aucunePhotoNiVocalPour;
 
   /// Écran : ui/features/conversations/conversation_details.dart
@@ -2221,7 +2221,7 @@ abstract class AppLocalizations {
   /// Écran : ui/features/conversations/conversation_details.dart
   ///
   /// In fr, this message translates to:
-  /// **'Les photos et vocaux s’effacent avec leurs messages.'**
+  /// **'Photos, vidéos, vocaux et documents s’effacent avec leurs messages.'**
   String get photosVocauxEffacentAvecLeurs;
 
   /// Écran : ui/features/conversations/conversation_details.dart
@@ -8631,6 +8631,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Choisir une vidéo'**
   String get choisirVideo;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Document'**
+  String get document;
+
+  /// Écran : ui/features/settings/storage_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Documents'**
+  String get documents;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'lire le document'**
+  String get lireDocument;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'toucher pour télécharger'**
+  String get toucherPourTelecharger;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer un document'**
+  String get envoyerDocument;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'PDF · {taille} · {pages} page(s)'**
+  String documentInfo(Object taille, Object pages);
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Il sera lu dans Privio seulement : ni enregistrement, ni partage, ni ouverture dans une autre application. Il s’efface avec le message.'**
+  String get documentLuDansPrivio;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Page {n} sur {total}'**
+  String pageSur(Object n, Object total);
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Page illisible'**
+  String get pageIllisible;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez envoyé tous vos documents du jour. Prochains documents demain, dès minuit.'**
+  String get documentQuotaAtteint;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce document est protégé par un mot de passe : il ne peut pas être envoyé.'**
+  String get documentProtege;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce document ne peut pas être lu. Seuls les PDF sont acceptés.'**
+  String get documentIllisible;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez envoyé vos {limit} documents du jour. Prochains documents demain, dès minuit.'**
+  String vousAvezEnvoyeVosDocuments(Object limit);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Il vous reste 1 document aujourd’hui ({limit} par jour).'**
+  String ilVousReste1Document(Object limit);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Il vous reste {n} documents aujourd’hui ({limit} par jour).'**
+  String ilVousResteNDocuments(Object n, Object limit);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Documents PDF limités chaque jour, {taille} au plus. Ils s’effacent comme les messages.'**
+  String documentsLimitesChaqueJour(Object taille);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'PDF de {taille} au plus.'**
+  String documentTailleMax(Object taille);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un document PDF'**
+  String get choisirDocumentPdf;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -698,6 +698,9 @@ class ConversationTile extends ConsumerWidget {
       // Lot 7.5 : vidéo (sa légende).
       ConversationSummary(lastKind: 'video', :final lastBody) =>
         '$who🎬 ${lastBody == null || lastBody.isEmpty ? L.t.video : lastBody}',
+      // Lot 7.6 : document (son nom).
+      ConversationSummary(lastKind: 'document', :final lastBody) =>
+        '$who📄 ${lastBody ?? L.t.document}',
       _ => '$who${summary.lastBody ?? ''}',
     };
     final typing = !summary.blocked && ref.watch(typingProvider).contains(summary.id);

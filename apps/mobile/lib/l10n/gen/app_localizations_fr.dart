@@ -1220,14 +1220,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get voirPhotoGrand => 'Voir la photo en grand';
 
   @override
-  String get aucunePhotoNiVocalPour => 'Aucune photo ni vocal pour l’instant';
+  String get aucunePhotoNiVocalPour => 'Aucun média pour l’instant';
 
   @override
   String get aucunMedia => 'Aucun média';
 
   @override
   String get photosVocauxEffacentAvecLeurs =>
-      'Les photos et vocaux s’effacent avec leurs messages.';
+      'Photos, vidéos, vocaux et documents s’effacent avec leurs messages.';
 
   @override
   String get ilsEffacentAvecLeursMessages =>
@@ -5123,4 +5123,75 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choisirVideo => 'Choisir une vidéo';
+
+  @override
+  String get document => 'Document';
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get lireDocument => 'lire le document';
+
+  @override
+  String get toucherPourTelecharger => 'toucher pour télécharger';
+
+  @override
+  String get envoyerDocument => 'Envoyer un document';
+
+  @override
+  String documentInfo(Object taille, Object pages) {
+    return 'PDF · $taille · $pages page(s)';
+  }
+
+  @override
+  String get documentLuDansPrivio =>
+      'Il sera lu dans Privio seulement : ni enregistrement, ni partage, ni ouverture dans une autre application. Il s’efface avec le message.';
+
+  @override
+  String pageSur(Object n, Object total) {
+    return 'Page $n sur $total';
+  }
+
+  @override
+  String get pageIllisible => 'Page illisible';
+
+  @override
+  String get documentQuotaAtteint =>
+      'Vous avez envoyé tous vos documents du jour. Prochains documents demain, dès minuit.';
+
+  @override
+  String get documentProtege =>
+      'Ce document est protégé par un mot de passe : il ne peut pas être envoyé.';
+
+  @override
+  String get documentIllisible => 'Ce document ne peut pas être lu. Seuls les PDF sont acceptés.';
+
+  @override
+  String vousAvezEnvoyeVosDocuments(Object limit) {
+    return 'Vous avez envoyé vos $limit documents du jour. Prochains documents demain, dès minuit.';
+  }
+
+  @override
+  String ilVousReste1Document(Object limit) {
+    return 'Il vous reste 1 document aujourd’hui ($limit par jour).';
+  }
+
+  @override
+  String ilVousResteNDocuments(Object n, Object limit) {
+    return 'Il vous reste $n documents aujourd’hui ($limit par jour).';
+  }
+
+  @override
+  String documentsLimitesChaqueJour(Object taille) {
+    return 'Documents PDF limités chaque jour, $taille au plus. Ils s’effacent comme les messages.';
+  }
+
+  @override
+  String documentTailleMax(Object taille) {
+    return 'PDF de $taille au plus.';
+  }
+
+  @override
+  String get choisirDocumentPdf => 'Choisir un document PDF';
 }

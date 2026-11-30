@@ -18,6 +18,7 @@ import '../../../state/profile_providers.dart';
 import '../../core/widgets/avatar.dart';
 import '../../core/widgets/state_views.dart';
 import 'photo_widgets.dart';
+import 'document_widgets.dart';
 import 'video_widgets.dart';
 import 'voice_widgets.dart';
 import 'chat_motion.dart';
@@ -206,6 +207,21 @@ class ConversationMediaSection extends ConsumerWidget {
                       ? MediaThumb(message: m, title: title)
                       : m.kind == 'video'
                       ? VideoThumbTile(message: m, title: title)
+                      : m.kind == 'document'
+                      ? InkWell(
+                          key: Key('fiche.media.document.${m.id}'),
+                          onTap: openAll,
+                          borderRadius: BorderRadius.circular(PrivioRadius.small),
+                          child: Ink(
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(PrivioRadius.small),
+                            ),
+                            child: const Center(
+                              child: Icon(Icons.picture_as_pdf_outlined, color: Color(0xFFD93025)),
+                            ),
+                          ),
+                        )
                       : InkWell(
                           key: Key('fiche.media.voice.${m.id}'),
                           onTap: openAll,
@@ -352,6 +368,16 @@ class ConversationMediaScreen extends ConsumerWidget {
                       if (m.kind == 'video') VideoThumbTile(message: m, title: title),
                   ],
                 ),
+              ),
+            ],
+            // Lot 7.6 : documents.
+            if (value.any((m) => m.kind == 'document')) ...[
+              _header(theme, L.t.documents),
+              SliverList.list(
+                children: [
+                  for (final m in value)
+                    if (m.kind == 'document') DocumentTile(message: m, title: title),
+                ],
               ),
             ],
             if (value.any((m) => m.kind == 'voice')) ...[

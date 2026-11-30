@@ -21,22 +21,20 @@
 import { cleanJpeg } from "../_shared/jpeg.ts";
 import { MediaError } from "../_shared/mp4.ts";
 import { cleanVideo } from "../_shared/mp4video.ts";
+import { assemble, PART_BYTES, PARTS_BUCKET, partName, removeParts } from "../_shared/parts.ts";
 import {
   ApiError,
   json,
   registerEndpoint,
   rpc,
   serviceHeaders,
-  SUPABASE_URL,
   uploadObject,
   userHeaders,
 } from "../_shared/supabase.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const PART_BYTES = 1048576;
 const THUMB_MAX_BYTES = 204800;
 const THUMB_MAX_SIDE = 640;
-const PARTS_BUCKET = "video-parts";
 
 const STATUS: Record<string, number> = {
   AUTH_REQUIRED: 401,
@@ -72,45 +70,6 @@ interface Limits {
   max_bytes: number;
   max_seconds: number;
   max_dimension: number;
-}
-
-const partName = (path: string, i: number) => `${path}/${i}`;
-
-async function readPart(path: string, i: number): Promise<Uint8Array | null> {
-  const res = await fetch(
-    `${SUPABASE_URL}/storage/v1/object/${PARTS_BUCKET}/${partName(path, i)}`,
-    { headers: serviceHeaders() },
-  );
-  if (res.status === 400 || res.status === 404) {
-    await res.body?.cancel();
-    return null;
-  }
-  if (!res.ok) {
-    await res.body?.cancel();
-    throw new ApiError("STORAGE_UNAVAILABLE", 503);
-  }
-  return new Uint8Array(await res.arrayBuffer());
-}
-
-/** Efface les morceaux d'une vidéo (sans erreur s'ils sont déjà absents). */
-export async function removeParts(path: string, count: number): Promise<void> {
-  const names = Array.from({ length: count }, (_, i) => partName(path, i));
-  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${PARTS_BUCKET}`, {
-    method: "DELETE",
-    headers: { ...serviceHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({ prefixes: names }),
-  });
-  await res.body?.cancel();
-}
-
-function concat(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.byteLength, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.byteLength;
-  }
-  return out;
 }
 
 Deno.serve(async (req) => {
@@ -215,26 +174,15 @@ Deno.serve(async (req) => {
     };
 
     // 1. Réassemblage (tous les morceaux doivent être là).
-    const chunks: Uint8Array[] = [];
-    const missing: number[] = [];
-    let total = 0;
-    for (let i = 0; i < parts; i++) {
-      const part = await readPart(path, i);
-      if (part === null) {
-        missing.push(i);
-        continue;
-      }
-      total += part.byteLength;
-      if (total > limits.max_bytes) return await refuse("MEDIA_TOO_LARGE");
-      chunks.push(part);
-    }
-    if (missing.length > 0) return fail("MEDIA_INCOMPLETE", { missing });
+    const whole = await assemble(path, parts, limits.max_bytes);
+    if ("tooLarge" in whole) return await refuse("MEDIA_TOO_LARGE");
+    if ("missing" in whole) return fail("MEDIA_INCOMPLETE", { missing: whole.missing });
 
     // 2. Vérification et nettoyage de la vidéo et de son aperçu.
     let video;
     let thumb;
     try {
-      video = cleanVideo(concat(chunks));
+      video = cleanVideo(whole.bytes);
       thumb = cleanJpeg(thumbRaw);
     } catch (e) {
       return await refuse(e instanceof MediaError ? e.code : "MEDIA_INVALID");

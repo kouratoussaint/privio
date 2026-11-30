@@ -28,10 +28,12 @@ import '../../core/widgets/swipe_actions.dart';
 import '../../core/widgets/state_views.dart';
 import '../home/discussions_tab.dart' show OfflineBanner;
 import '../home/hidden_conversations.dart' show setConversationHidden;
+import '../../../data/services/document_service.dart';
 import '../../../data/services/photo_picker.dart' show PhotoSource;
 import '../../core/widgets/ttl_picker.dart';
 import '../groups/mentions.dart';
 import 'photo_widgets.dart';
+import 'document_widgets.dart';
 import 'video_widgets.dart';
 import 'report_sheet.dart';
 import 'voice_widgets.dart';
@@ -680,6 +682,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final rules = ref.read(messagingRulesProvider).value ?? const MessagingRules();
     PhotoQuota? quota;
     PhotoQuota? videoQuota;
+    PhotoQuota? documentQuota;
     try {
       // Toujours relu : le compteur affiché dans la saisie peut dater (autre appareil).
       quota = features.photo ? await ref.refresh(photoQuotaProvider.future) : null;
@@ -691,6 +694,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } on Object {
       videoQuota = null;
     }
+    try {
+      documentQuota = features.documentSend
+          ? await ref.refresh(documentQuotaProvider.future)
+          : null;
+    } on Object {
+      documentQuota = null;
+    }
     if (!mounted) return;
     final choice = await showMediaSourceSheet(
       context,
@@ -699,8 +709,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       videos: features.videoSend,
       videoQuota: videoQuota,
       videoMaxSeconds: rules.videoMaxSeconds,
+      documents: features.documentSend,
+      documentQuota: documentQuota,
+      documentMaxBytes: rules.documentMaxBytes,
     );
     if (choice == null || !mounted) return;
+    if (choice == MediaChoice.document) return _pickDocument(documentQuota, rules);
     if (choice == MediaChoice.videoCamera || choice == MediaChoice.videoGallery) {
       return _pickVideo(
         choice == MediaChoice.videoCamera ? PhotoSource.camera : PhotoSource.gallery,
@@ -796,6 +810,62 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Lot 7.6 : choisir un PDF (sélecteur du système), vérifier qu'il s'ouvre (pages, pas de
+  /// mot de passe), confirmer, puis envoyer.
+  Future<void> _pickDocument(PhotoQuota? quota, MessagingRules rules) async {
+    final docs = ref.read(documentServiceProvider);
+    final lock = ref.read(appLockProvider.notifier);
+    PickedDocument? picked;
+    try {
+      picked = await lock.runExternal(() => docs.pick(maxBytes: rules.documentMaxBytes));
+      if (picked == null || !mounted) return;
+      final pages = await docs.pageCount(picked.path);
+      await docs.close(picked.path);
+      if (!mounted) return;
+      final name = cleanDocumentName(picked.name);
+      final ok = await confirmDocumentSend(
+        context,
+        name: name,
+        bytes: picked.bytes,
+        pages: pages,
+        quota: quota,
+      );
+      final bytes = await docs.take(picked.path);
+      picked = null;
+      if (!ok || !mounted) return;
+      final replyTo = _replyTo;
+      final ttl = _nextTtl;
+      setState(() {
+        _replyTo = null;
+        _nextTtl = null;
+      });
+      ref.read(feedbackProvider).sound(PrivioSound.sent);
+      await _chat.sendDocument(bytes, name: name, replyToId: replyTo?.id, ttlSeconds: ttl);
+    } on Object catch (e) {
+      if (mounted) _toast(toAppFailure(e).message);
+    } finally {
+      // Fichier de travail jamais laissé derrière (refus, erreur).
+      final left = picked;
+      if (left != null) unawaited(docs.take(left.path).then((_) {}, onError: (Object _) {}));
+      if (mounted) ref.invalidate(documentQuotaProvider);
+    }
+  }
+
+  void _openDocument(ChatMessage m) {
+    final cache = ref.read(localCacheProvider);
+    final doc = PhotoRef.message(m);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DocumentViewerScreen(
+          load: () => readStoredMedia(cache, doc),
+          readKey: doc.key,
+          title: m.body ?? L.t.document,
+          sentAt: m.sentAt,
+        ),
+      ),
+    );
+  }
+
   void _openVideo(ChatMessage m, String? peerName) {
     final me = ref.read(currentUserIdProvider);
     final cache = ref.read(localCacheProvider);
@@ -803,7 +873,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => VideoPlayerScreen(
-          load: () => readVideo(cache, video),
+          load: () => readStoredMedia(cache, video),
           playKey: video.key,
           title: m.senderId == me ? L.t.vous : (m.senderName ?? peerName ?? L.t.video),
           caption: m.body,
@@ -1919,6 +1989,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           onVoiceError: (f) => _toast(f.message),
                           onOpenPhoto: (m, bytes) => _openPhoto(m, bytes, summary?.title),
                           onOpenVideo: (m) => _openVideo(m, summary?.title),
+                          onOpenDocument: _openDocument,
                           onOpenViewOnce: (m) => unawaited(_openViewOnce(m, summary?.title)),
                           onShowReactions: (m) => unawaited(
                             showReactionsSheet(
@@ -2005,6 +2076,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                       ChatMessage(isPhoto: true, :final body) => quoteLabel('photo', body)!,
                       ChatMessage(isVideo: true, :final body) => quoteLabel('video', body)!,
+                      ChatMessage(isDocument: true, :final body) => quoteLabel('document', body)!,
                       ChatMessage(isGif: true) => 'GIF',
                       ChatMessage(isSticker: true, :final body) => quoteLabel('sticker', body)!,
                       final m => m.body ?? '',
@@ -2061,7 +2133,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         _editing != null ||
                             voice is VoiceRecording ||
                             _preparingPhoto ||
-                            !(features.photo || features.videoSend)
+                            !(features.photo || features.videoSend || features.documentSend)
                         ? null
                         : _pickPhoto,
                     busy: _preparingPhoto,
@@ -2138,6 +2210,8 @@ String? quoteLabel(String? kind, String? preview) => switch (kind) {
   'photo' => preview == null || preview.isEmpty ? L.t.photo2 : '📷 $preview',
   // Lot 7.5 : vidéo (avec sa légende).
   'video' => preview == null || preview.isEmpty ? L.t.video2 : '🎬 $preview',
+  // Lot 7.6 : document (son nom).
+  'document' => '📄 ${preview ?? L.t.document}',
   'gif' => 'GIF',
   _ => preview,
 };
@@ -2179,6 +2253,7 @@ class _MessageList extends StatelessWidget {
     required this.onVoiceError,
     required this.onOpenPhoto,
     required this.onOpenVideo,
+    required this.onOpenDocument,
     this.searching = false,
     this.offline = false,
     this.isGroup = false,
@@ -2240,6 +2315,9 @@ class _MessageList extends StatelessWidget {
 
   /// Lot 7.5 : lecture d'une vidéo présente sur le téléphone.
   final void Function(ChatMessage message) onOpenVideo;
+
+  /// Lot 7.6 : lecture d'un document présent sur le téléphone.
+  final void Function(ChatMessage message) onOpenDocument;
   final bool searching;
   final bool offline;
 
@@ -2410,6 +2488,15 @@ class _MessageList extends StatelessWidget {
                 onPlay: ghost == null ? () => onOpenVideo(m) : null,
                 onError: onVoiceError,
               )
+            : m.hasReadableDocument
+            ? DocumentMessageContent(
+                document: PhotoRef.message(m),
+                name: m.body ?? L.t.document,
+                outgoing: outgoing,
+                sizeBytes: m.bytes,
+                onOpen: ghost == null ? () => onOpenDocument(m) : null,
+                onError: onVoiceError,
+              )
             : null,
         italic: m.isDeleted,
         quote: m.isDeleted ? null : quoteLabel(m.replyKind, m.replyPreview),
@@ -2554,6 +2641,13 @@ class _MessageList extends StatelessWidget {
                     width: pm.width,
                     height: pm.height,
                     caption: pm.body,
+                  )
+                : pm.isDocument
+                ? DocumentMessageContent(
+                    document: PhotoRef.pending(pm.clientId),
+                    name: pm.body,
+                    outgoing: true,
+                    pendingId: pm.failed ? null : pm.clientId,
                   )
                 : null,
             status: pm.failed

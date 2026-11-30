@@ -222,6 +222,8 @@ class ConsolePolicy {
 
   /// Pas des boutons − et + : 1, sauf pour les octets (16 Ko) et les pixels (64).
   int get step => switch (unit) {
+    // Lot 7.5-bis : tailles de plusieurs Mo (vidéos) par pas d'1 Mo.
+    'o' when (max ?? 0) >= 8 * 1048576 => 1048576,
     'o' => 16384,
     'px' => 64,
     _ => 1,

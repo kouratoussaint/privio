@@ -57,8 +57,8 @@ select is((select count(*)::int from public.console_policies()), pg_temp.v('n'):
 select results_eq($$ select value, default_value, locked from public.console_policies() where key = 'group_max_members' $$,
   $$ values ('25'::jsonb, '25'::jsonb, false) $$, 'membres par groupe : 25, modifiable');
 select is((select locked from public.console_policies() where key = 'message_ttl_hours'), true, '72 h : cadenas');
-select is((select locked from public.console_policies() where key = 'document_upload_enabled'), true,
-  'documents (non développés) : cadenas');
+select is((select locked from public.console_policies() where key = 'video_call_max_minutes'), true,
+  'durée des appels vidéo (non développée) : cadenas');
 
 select is(public.console_set_policy('photo_daily_limit', '3'), '3'::jsonb, 'photos par jour : 5 → 3');
 select is((public.get_client_policies() -> 'values' ->> 'photo_daily_limit')::int, 3, 'le serveur applique aussitôt la nouvelle valeur');
@@ -74,8 +74,8 @@ select throws_ok($$ select public.console_set_policy('message_ttl_hours', '48') 
   '72 h : non modifiable');
 select throws_ok($$ select public.console_set_policy('screen_capture_allowed', 'true') $$, 'P0001', 'POLICY_LOCKED',
   'captures d''écran : non modifiable');
-select throws_ok($$ select public.console_set_policy('document_upload_enabled', 'true') $$, 'P0001', 'POLICY_LOCKED',
-  'documents : non activables');
+select throws_ok($$ select public.console_set_policy('video_call_max_minutes', '5') $$, 'P0001', 'POLICY_LOCKED',
+  'durée des appels vidéo : non modifiable');
 select throws_ok($$ select public.console_set_policy('inconnu', '1') $$, 'P0001', 'POLICY_NOT_FOUND', 'réglage inconnu');
 select is((public.get_client_policies() -> 'values' ->> 'photo_daily_limit')::int, 3, 'un refus ne change rien');
 

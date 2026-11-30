@@ -268,8 +268,9 @@ class PhotoViewerScreen extends StatelessWidget {
 }
 
 /// Feuille de choix : appareil photo ou galerie, avec le compteur du jour (PHOTO-005).
-/// Ce que la personne veut envoyer depuis le bouton photo (lot 7.5 : photo ou vidéo).
-enum MediaChoice { photoCamera, photoGallery, videoCamera, videoGallery }
+/// Ce que la personne veut envoyer depuis le bouton photo (lots 7.5 et 7.6 : photo, vidéo
+/// ou document).
+enum MediaChoice { photoCamera, photoGallery, videoCamera, videoGallery, document }
 
 /// Choix d'une photo (appareil ou galerie) et, si les vidéos sont activées (lot 7.5), d'une
 /// vidéo (filmer ou galerie), avec le compteur du jour de chacune.
@@ -280,9 +281,13 @@ Future<MediaChoice?> showMediaSourceSheet(
   bool videos = false,
   PhotoQuota? videoQuota,
   int videoMaxSeconds = 60,
+  bool documents = false,
+  PhotoQuota? documentQuota,
+  int documentMaxBytes = 10485760,
 }) {
   final noPhoto = !photos || (quota != null && quota.remaining == 0);
   final noVideo = videoQuota != null && videoQuota.remaining == 0;
+  final noDocument = documentQuota != null && documentQuota.remaining == 0;
   return showModalBottomSheet<MediaChoice>(
     context: context,
     showDragHandle: true,
@@ -365,6 +370,26 @@ Future<MediaChoice?> showMediaSourceSheet(
                   onTap: () => Navigator.pop(ctx, MediaChoice.videoGallery),
                 ),
               ],
+              // Lot 7.6 : documents PDF.
+              if (documents) ...[
+                if (photos || videos) const Divider(height: PrivioSpacing.l),
+                heading(
+                  L.t.envoyerDocument,
+                  documentQuota == null
+                      ? L.t.documentsLimitesChaqueJour(formatBytes(documentMaxBytes))
+                      : '${documentQuotaSheetText(documentQuota)} '
+                            '${L.t.documentTailleMax(formatBytes(documentMaxBytes))}',
+                  const Key('document.quota'),
+                  noDocument,
+                ),
+                ListTile(
+                  key: const Key('document.pick'),
+                  enabled: !noDocument,
+                  leading: Icon(Icons.picture_as_pdf_outlined, color: p.accentText),
+                  title: Text(L.t.choisirDocumentPdf),
+                  onTap: () => Navigator.pop(ctx, MediaChoice.document),
+                ),
+              ],
               const SizedBox(height: PrivioSpacing.s),
             ],
           ),
@@ -373,6 +398,13 @@ Future<MediaChoice?> showMediaSourceSheet(
     },
   );
 }
+
+/// Compteur de documents.
+String documentQuotaSheetText(PhotoQuota q) => switch (q.remaining) {
+  0 => L.t.vousAvezEnvoyeVosDocuments(q.limit),
+  1 => L.t.ilVousReste1Document(q.limit),
+  final n => L.t.ilVousResteNDocuments(n, q.limit),
+};
 
 /// Compteur de vidéos (sans le rappel de la durée).
 String videoQuotaSheetText(PhotoQuota q) => switch (q.remaining) {

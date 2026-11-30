@@ -63,7 +63,8 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ prefixes: names }),
         });
         await res.body?.cancel();
-        if (res.ok && bucket === "videos" && !await removeVideoParts(paths)) {
+        // Lot 7.6 : un document abandonné en cours d'envoi laisse aussi des morceaux.
+        if (res.ok && (bucket === "videos" || bucket === "documents") && !await removeVideoParts(paths)) {
           return json(502, { error: "STORAGE_UNAVAILABLE", removed });
         }
         if (!res.ok) {

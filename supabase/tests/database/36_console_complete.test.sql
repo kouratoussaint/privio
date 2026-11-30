@@ -34,8 +34,8 @@ grant execute on function pg_temp.as_user(char), pg_temp.v(text) to authenticate
 -- ---------------------------------------------------------------------------
 select pg_temp.as_user('a');
 set local role authenticated;
-select is((select count(*)::int from public.console_policies() where category = 'features'), 11,
-  '11 réglages dans « Fonctionnalités »');
+select is((select count(*)::int from public.console_policies() where category = 'features'), 12,
+  '12 réglages dans « Fonctionnalités »');
 select is((select bool_and(not locked) from public.console_policies() where category = 'features'), true,
   'tous modifiables');
 select is((select locked from public.console_policies() where key = 'message_copy_enabled'), true,

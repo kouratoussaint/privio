@@ -432,7 +432,7 @@ class ChatMessage {
   final String id;
   final String kind;
 
-  /// Lot 7.5 : taille d'une vidéo (« Télécharger · 6,2 Mo ») ; null pour les autres types.
+  /// Lots 7.5 et 7.6 : taille d'une vidéo ou d'un document (« Télécharger · 6,2 Mo »).
   final int? bytes;
 
   /// Lot 10.5 : état d'un sondage (question dans [body]) ; null s'il a été supprimé.
@@ -494,6 +494,10 @@ class ChatMessage {
 
   /// Vidéo encore lisible (ni supprimée, ni sans fichier).
   bool get hasViewableVideo => isVideo && !isDeleted && mediaPath != null;
+
+  /// Lot 7.6 : document PDF ([body] : son nom).
+  bool get isDocument => kind == 'document';
+  bool get hasReadableDocument => isDocument && !isDeleted && mediaPath != null;
 
   /// Lot 7.3a : autocollant intégré à l'application ; [body] le désigne (« série/nom »).
   bool get isSticker => kind == 'sticker';

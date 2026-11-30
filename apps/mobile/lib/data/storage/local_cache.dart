@@ -61,9 +61,12 @@ class OutboxItem {
   /// Lot 7.5 : vidéo ([body] : légende ; aperçu gardé à côté, [LocalCache.thumbKey]).
   bool get isVideo => kind == 'video';
 
+  /// Lot 7.6 : document PDF ([body] : son nom).
+  bool get isDocument => kind == 'document';
+
   /// Lot 7.3b : GIF ([body] : son identifiant chez KLIPY ; dimensions pour l'attente).
   bool get isGif => kind == 'gif';
-  bool get hasMedia => isVoice || isPhoto || isVideo;
+  bool get hasMedia => isVoice || isPhoto || isVideo || isDocument;
 
   /// Un message jamais parti n'attend pas indéfiniment : 72 h au plus.
   DateTime get staleAt => createdAt.add(const Duration(hours: 72));
@@ -226,7 +229,9 @@ class LocalCache {
     _messages[conversationId] = List.of(list);
     // Vocal ou photo supprimé pour tous : fichier effacé du téléphone aussitôt.
     for (final m in list) {
-      if ((m.isVoice || m.isPhoto || m.isVideo) && m.isDeleted) _forgetMessageMedia(m.id);
+      if ((m.isVoice || m.isPhoto || m.isVideo || m.isDocument) && m.isDeleted) {
+        _forgetMessageMedia(m.id);
+      }
     }
     return _persist();
   }

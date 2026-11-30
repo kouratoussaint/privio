@@ -46,7 +46,9 @@ void main() {
     expect(find.byKey(const Key('composer.photo')), findsOneWidget);
   });
 
-  testWidgets('appels, vocaux, photos et vidéos coupés : boutons masqués', (tester) async {
+  testWidgets('appels, vocaux, photos, vidéos et documents coupés : boutons masqués', (
+    tester,
+  ) async {
     await _start(
       tester,
       _deps({
@@ -54,6 +56,7 @@ void main() {
         'voice_enabled': false,
         'photo_enabled': false,
         'video_upload_enabled': false,
+        'document_upload_enabled': false,
       }),
     );
     await tester.tap(find.byKey(const Key('conversation.conv-bob')));

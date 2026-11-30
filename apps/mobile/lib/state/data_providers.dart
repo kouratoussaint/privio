@@ -146,7 +146,7 @@ class DataUsage {
 }
 
 /// Lot 10.3 : types détaillés dans « Stockage et données ».
-const kUsageKinds = ['photo', 'video', 'voice', 'gif', 'call', 'other'];
+const kUsageKinds = ['photo', 'video', 'document', 'voice', 'gif', 'call', 'other'];
 
 String monthKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
 

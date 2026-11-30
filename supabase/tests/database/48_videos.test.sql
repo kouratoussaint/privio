@@ -226,5 +226,36 @@ set local role authenticated;
 select throws_ok(format($$ select * from public.prepare_video_message(%L, gen_random_uuid(), 1000) $$,
   pg_temp.v('conv')), 'P0001', 'VIDEO_QUOTA_REACHED', 'quota à 0 : aucune vidéo');
 
+-- ---------------------------------------------------------------------------
+-- Lot 7.5-bis : réglages de la console (taille dans « Médias », exceptions)
+-- ---------------------------------------------------------------------------
+reset role;
+-- Alice devient propriétaire de la console (comme dans 46_console_pilotage).
+update private.runtime_settings set value = '+22670000001' where key = 'admin_phone_e164';
+update private.policies set value = '2' where key = 'video_daily_limit';
+update private.video_quota_daily set used = 0;
+select results_eq(
+  $$ select category, advanced from private.policy_definitions where key = 'video_max_bytes' $$,
+  $$ values ('media'::text, false) $$,
+  'taille maximale d''une vidéo : dans « Médias », plus dans « Avancé »');
+select pg_temp.as_user('a');
+set local role authenticated;
+select lives_ok(format($$ select public.console_set_override('user', %L, 'video_daily_limit', '5', 7, 'Reportage') $$,
+  '00000000-0000-0000-0000-0000000000b1'), 'exception : 5 vidéos par jour pour Bob, 7 jours');
+select throws_ok(format($$ select public.console_set_override('user', %L, 'video_daily_limit', '11', null, null) $$,
+  '00000000-0000-0000-0000-0000000000b1'), 'P0001', 'POLICY_OUT_OF_BOUNDS', 'exception : 10 au plus');
+select is((public.get_video_quota() ->> 'limit')::int, 2, 'Alice : toujours 2 par jour');
+insert into t values ('g', public.create_group('Marché', null, array['00000000-0000-0000-0000-0000000000b1'::uuid])::text);
+select lives_ok(format($$ select public.console_set_override('group', %L, 'video_upload_enabled', 'false', null, null) $$,
+  pg_temp.v('g')), 'exception : pas de vidéos dans ce groupe');
+select throws_ok(format($$ select * from public.prepare_video_message(%L, gen_random_uuid(), 1000) $$,
+  pg_temp.v('g')), 'P0001', 'FEATURE_DISABLED', 'groupe sans vidéos : envoi refusé');
+select lives_ok(format($$ select * from public.prepare_video_message(%L, gen_random_uuid(), 1000) $$,
+  pg_temp.v('conv')), 'à deux : vidéo toujours possible');
+select pg_temp.as_user('b');
+select is((public.get_video_quota() ->> 'limit')::int, 5, 'Bob : 5 vidéos par jour');
+select is((public.get_client_policies() -> 'values' ->> 'video_daily_limit')::int, 5,
+  'son application connaît sa limite');
+
 select * from finish();
 rollback;

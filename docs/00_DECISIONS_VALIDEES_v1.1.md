@@ -486,3 +486,12 @@ retire toutes les métadonnées ; aperçu immédiat, vidéo **téléchargée au 
 stockage privé, aucun enregistrement ni partage, captures bloquées, effacement avec le
 message. Les documents (PDF seulement, lus dans Privio) suivent au lot 7.6 (ADR-058).
 
+## Amendement 37 — Documents PDF et réglages des médias (30 novembre 2026, lots 7.5-bis et 7.6)
+Les documents peuvent être envoyés, **PDF seulement**, lus **dans Privio** par le lecteur
+intégré à Android (jamais ouverts par une autre application) : **10 Mo au plus**,
+**5 par jour** (quota séparé), PDF protégé par mot de passe refusé avant l'envoi, nom du
+document affiché, téléchargement au toucher ; « Documents » activé par défaut. Dans la
+console, le nombre, la taille (et la durée des vidéos) des vidéos et des documents sont
+réglables dans « Médias », avec des exceptions par compte (nombre par jour) et par groupe
+(permis ou non) (ADR-058, ADR-059).
+

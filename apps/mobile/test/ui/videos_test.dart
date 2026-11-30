@@ -9,6 +9,8 @@ import 'package:privio/data/services/photo_picker.dart';
 import 'package:privio/data/storage/local_cache.dart';
 import 'package:privio/data/storage/local_store.dart';
 import 'package:privio/domain/models/account.dart';
+import 'package:privio/domain/models/console.dart';
+import 'package:privio/domain/models/console_team.dart';
 import 'package:privio/domain/models/messaging.dart';
 import 'package:privio/ui/features/conversations/chat_screen.dart' show quoteLabel;
 import 'package:privio/ui/features/conversations/video_widgets.dart';
@@ -231,6 +233,26 @@ void main() {
     expect(quoteLabel('video', null), '🎬 Vidéo');
     expect(formatVideoDuration(42000), '0:42');
     expect(formatVideoDuration(65400), '1:05');
+  });
+
+  test('console (7.5-bis) : taille par pas d’1 Mo, exceptions par compte et par groupe', () {
+    const size = ConsolePolicy(
+      key: 'video_max_bytes',
+      category: 'media',
+      label: 'Taille maximale d’une vidéo',
+      unit: 'o',
+      valueType: 'integer',
+      value: 16777216,
+      defaultValue: 16777216,
+      min: 1048576,
+      max: 33554432,
+    );
+    String plain(String t) => t.replaceAll(RegExp(r'\s'), ' ');
+    expect(plain(size.format(size.value)), '16 Mo');
+    expect(size.step, 1048576);
+    expect(plain(size.format(16777216 + size.step)), '17 Mo');
+    expect(kUserOverrideKeys['video_daily_limit']?.$1, 'Vidéos par jour');
+    expect(kGroupOverrideKeys['video_upload_enabled']?.$1, 'Vidéos');
   });
 
   test('cache : la vidéo et son aperçu disparaissent avec le message', () async {

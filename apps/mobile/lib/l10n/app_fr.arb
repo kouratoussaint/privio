@@ -1690,7 +1690,7 @@
   "@voirPhotoGrand": {
     "description": "Écran : ui/features/conversations/conversation_details.dart"
   },
-  "aucunePhotoNiVocalPour": "Aucune photo ni vocal pour l’instant",
+  "aucunePhotoNiVocalPour": "Aucun média pour l’instant",
   "@aucunePhotoNiVocalPour": {
     "description": "Écran : ui/features/conversations/conversation_details.dart"
   },
@@ -1698,7 +1698,7 @@
   "@aucunMedia": {
     "description": "Écran : ui/features/conversations/conversation_details.dart"
   },
-  "photosVocauxEffacentAvecLeurs": "Les photos et vocaux s’effacent avec leurs messages.",
+  "photosVocauxEffacentAvecLeurs": "Photos, vidéos, vocaux et documents s’effacent avec leurs messages.",
   "@photosVocauxEffacentAvecLeurs": {
     "description": "Écran : ui/features/conversations/conversation_details.dart"
   },
@@ -6938,6 +6938,122 @@
   },
   "choisirVideo": "Choisir une vidéo",
   "@choisirVideo": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart"
+  },
+  "document": "Document",
+  "@document": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "documents": "Documents",
+  "@documents": {
+    "description": "Écran : ui/features/settings/storage_screen.dart"
+  },
+  "lireDocument": "lire le document",
+  "@lireDocument": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "toucherPourTelecharger": "toucher pour télécharger",
+  "@toucherPourTelecharger": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "envoyerDocument": "Envoyer un document",
+  "@envoyerDocument": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "documentInfo": "PDF · {taille} · {pages} page(s)",
+  "@documentInfo": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart",
+    "placeholders": {
+      "taille": {
+        "type": "Object"
+      },
+      "pages": {
+        "type": "Object"
+      }
+    }
+  },
+  "documentLuDansPrivio": "Il sera lu dans Privio seulement : ni enregistrement, ni partage, ni ouverture dans une autre application. Il s’efface avec le message.",
+  "@documentLuDansPrivio": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "pageSur": "Page {n} sur {total}",
+  "@pageSur": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart",
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "pageIllisible": "Page illisible",
+  "@pageIllisible": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "documentQuotaAtteint": "Vous avez envoyé tous vos documents du jour. Prochains documents demain, dès minuit.",
+  "@documentQuotaAtteint": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "documentProtege": "Ce document est protégé par un mot de passe : il ne peut pas être envoyé.",
+  "@documentProtege": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "documentIllisible": "Ce document ne peut pas être lu. Seuls les PDF sont acceptés.",
+  "@documentIllisible": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "vousAvezEnvoyeVosDocuments": "Vous avez envoyé vos {limit} documents du jour. Prochains documents demain, dès minuit.",
+  "@vousAvezEnvoyeVosDocuments": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "ilVousReste1Document": "Il vous reste 1 document aujourd’hui ({limit} par jour).",
+  "@ilVousReste1Document": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "ilVousResteNDocuments": "Il vous reste {n} documents aujourd’hui ({limit} par jour).",
+  "@ilVousResteNDocuments": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "documentsLimitesChaqueJour": "Documents PDF limités chaque jour, {taille} au plus. Ils s’effacent comme les messages.",
+  "@documentsLimitesChaqueJour": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "taille": {
+        "type": "Object"
+      }
+    }
+  },
+  "documentTailleMax": "PDF de {taille} au plus.",
+  "@documentTailleMax": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "taille": {
+        "type": "Object"
+      }
+    }
+  },
+  "choisirDocumentPdf": "Choisir un document PDF",
+  "@choisirDocumentPdf": {
     "description": "Écran : ui/features/conversations/photo_widgets.dart"
   }
 }

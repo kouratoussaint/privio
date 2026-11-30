@@ -180,6 +180,8 @@ class OutboxController extends Notifier<List<OutboxItem>> {
         }
         sent = item.isVideo
             ? await _sendVideo(api, item, media)
+            : item.isDocument
+            ? await _sendDocument(api, item, media)
             : item.isVoice
             ? await api.sendVoice(
                 conversationId: item.conversationId,
@@ -205,8 +207,12 @@ class OutboxController extends Notifier<List<OutboxItem>> {
         countData(
           ref,
           sent: media.length,
-          kind: item.isVideo ? 'video' : (item.isVoice ? 'voice' : 'photo'),
-          saved: !eco || item.isVideo
+          kind: item.isVideo
+              ? 'video'
+              : item.isDocument
+              ? 'document'
+              : (item.isVoice ? 'voice' : 'photo'),
+          saved: !eco || item.isVideo || item.isDocument
               ? 0
               : (item.isVoice ? media.length : (media.length * 1.5).round()),
         );
@@ -229,6 +235,7 @@ class OutboxController extends Notifier<List<OutboxItem>> {
           ref.invalidate(videoQuotaProvider);
         }
         if (item.isPhoto) ref.invalidate(photoQuotaProvider);
+        if (item.isDocument) ref.invalidate(documentQuotaProvider);
       } else if (item.isGif) {
         sent = await api.sendGif(
           conversationId: item.conversationId,
@@ -283,7 +290,7 @@ class OutboxController extends Notifier<List<OutboxItem>> {
       LocalCache.thumbKey(LocalCache.outboxMediaKey(item.clientId)),
     );
     if (thumb == null) throw const AppFailure(FailureCode.mediaNotFound);
-    final progress = ref.read(videoUploadProgressProvider.notifier);
+    final progress = ref.read(mediaUploadProgressProvider.notifier);
     try {
       return await api.sendVideo(
         conversationId: item.conversationId,
@@ -291,6 +298,24 @@ class OutboxController extends Notifier<List<OutboxItem>> {
         video: media,
         thumbnail: thumb,
         caption: item.body.isEmpty ? null : item.body,
+        replyToId: item.replyToId,
+        ttlSeconds: item.ttlSeconds,
+        onProgress: (p) => progress.set(item.clientId, p),
+      );
+    } finally {
+      progress.clear(item.clientId);
+    }
+  }
+
+  /// Lot 7.6 : document PDF ([OutboxItem.body] : son nom) ; avancement dans la bulle.
+  Future<ChatMessage> _sendDocument(MessagingApi api, OutboxItem item, Uint8List media) async {
+    final progress = ref.read(mediaUploadProgressProvider.notifier);
+    try {
+      return await api.sendDocument(
+        conversationId: item.conversationId,
+        clientMsgId: item.clientId,
+        pdf: media,
+        name: item.body,
         replyToId: item.replyToId,
         ttlSeconds: item.ttlSeconds,
         onProgress: (p) => progress.set(item.clientId, p),
@@ -592,6 +617,7 @@ class PendingMessage {
   bool get isVoice => kind == 'voice';
   bool get isPhoto => kind == 'photo';
   bool get isVideo => kind == 'video';
+  bool get isDocument => kind == 'document';
   bool get isSticker => kind == 'sticker';
   bool get isGif => kind == 'gif';
 
@@ -1003,6 +1029,29 @@ class ChatController extends AsyncNotifier<ChatState> {
     await _showSent(sent, item.replyToId);
   }
 
+  /// Lot 7.6 : document PDF, désigné par son [name] ; même parcours que les vidéos.
+  Future<void> sendDocument(
+    Uint8List pdf, {
+    required String name,
+    String? replyToId,
+    int? ttlSeconds,
+  }) async {
+    final item = OutboxItem(
+      clientId: uuidV4(),
+      conversationId: conversationId,
+      body: name,
+      createdAt: DateTime.now(),
+      replyToId: replyToId,
+      ttlSeconds: ttlSeconds,
+      kind: 'document',
+    );
+    final outbox = ref.read(outboxProvider.notifier);
+    await outbox.enqueue(item, media: pdf);
+    final sent = await outbox.sendOne(item);
+    if (sent == null) return;
+    await _showSent(sent, item.replyToId);
+  }
+
   /// Affiche aussitôt le message accepté par le serveur (la réponse montre déjà sa
   /// citation ; le serveur la renverra ensuite).
   Future<void> _showSent(ChatMessage sent, String? replyToId) async {
@@ -1114,6 +1163,7 @@ class MessagingRules {
     this.voiceMax = const Duration(seconds: 30),
     this.videoMaxSeconds = 60,
     this.videoMaxBytes = 16777216,
+    this.documentMaxBytes = 10485760,
     this.features = const AppFeatures(),
     this.minBuild = 0,
     this.recommendedBuild = 0,
@@ -1135,6 +1185,9 @@ class MessagingRules {
   /// Lot 7.5 : vidéos — durée (au-delà, seul le début part) et taille après compression.
   final int videoMaxSeconds;
   final int videoMaxBytes;
+
+  /// Lot 7.6 : taille maximale d'un document PDF.
+  final int documentMaxBytes;
   final Duration editWindow;
   final Duration deleteForAllWindow;
   final int minTtlSeconds;
@@ -1154,6 +1207,7 @@ class MessagingRules {
     voiceMax: Duration(seconds: (v['voice_max_seconds'] as num?)?.toInt() ?? 30),
     videoMaxSeconds: (v['video_max_seconds'] as num?)?.toInt() ?? 60,
     videoMaxBytes: (v['video_max_bytes'] as num?)?.toInt() ?? 16777216,
+    documentMaxBytes: (v['document_max_bytes'] as num?)?.toInt() ?? 10485760,
     features: AppFeatures.fromPolicies(v),
     minBuild: (v['app_min_build'] as num?)?.toInt() ?? 0,
     recommendedBuild: (v['app_recommended_build'] as num?)?.toInt() ?? 0,
@@ -1175,6 +1229,7 @@ class AppFeatures {
     this.voice = true,
     this.photo = true,
     this.videoSend = true,
+    this.documentSend = true,
     this.gif = true,
     this.groupCreate = true,
     this.groupInviteLinks = true,
@@ -1188,6 +1243,9 @@ class AppFeatures {
 
   /// Lot 7.5 : envoi de vidéos (« Vidéos » dans la console).
   final bool videoSend;
+
+  /// Lot 7.6 : envoi de documents PDF (« Documents » dans la console).
+  final bool documentSend;
   final bool gif;
   final bool groupCreate;
   final bool groupInviteLinks;
@@ -1206,6 +1264,7 @@ class AppFeatures {
       voice: on('voice_enabled'),
       photo: on('photo_enabled'),
       videoSend: on('video_upload_enabled'),
+      documentSend: on('document_upload_enabled'),
       gif: on('gif_enabled'),
       groupCreate: on('group_create_enabled'),
       groupInviteLinks: on('group_invite_links_enabled'),
@@ -1361,12 +1420,12 @@ final videoQuotaProvider = FutureProvider.autoDispose<PhotoQuota>(
   (ref) => ref.watch(messagingApiProvider).getVideoQuota(),
 );
 
-/// Avancement de l'envoi des vidéos en attente (identifiant client → 0 à 1).
-final videoUploadProgressProvider = NotifierProvider<VideoUploadProgress, Map<String, double>>(
-  VideoUploadProgress.new,
+/// Avancement de l'envoi des vidéos et documents en attente (identifiant client → 0 à 1).
+final mediaUploadProgressProvider = NotifierProvider<MediaUploadProgress, Map<String, double>>(
+  MediaUploadProgress.new,
 );
 
-class VideoUploadProgress extends Notifier<Map<String, double>> {
+class MediaUploadProgress extends Notifier<Map<String, double>> {
   @override
   Map<String, double> build() => const {};
 
@@ -1404,38 +1463,42 @@ final videoThumbProvider = FutureProvider.autoDispose.family<Uint8List, PhotoRef
 /// Vidéo déjà sur le téléphone (envoyée par moi, ou téléchargée) ? Une vidéo reçue ne se
 /// télécharge qu'au toucher (décision C1). Seule la présence est vérifiée : la vidéo n'est
 /// déchiffrée qu'au moment de la lire ([readVideo]).
-final videoStoredProvider = FutureProvider.autoDispose.family<bool, PhotoRef>((ref, video) async {
+final mediaStoredProvider = FutureProvider.autoDispose.family<bool, PhotoRef>((ref, video) async {
   final cache = ref.read(localCacheProvider);
   await cache.ensureLoaded();
   return cache.mediaKeys.contains(video.key);
 });
 
-/// Octets d'une vidéo gardée sur le téléphone (déchiffrée pour la lecture).
-Future<Uint8List> readVideo(LocalCache cache, PhotoRef video) async {
+/// Octets d'une vidéo ou d'un document gardé sur le téléphone (déchiffré pour la lecture).
+Future<Uint8List> readStoredMedia(LocalCache cache, PhotoRef video) async {
   final bytes = await cache.readMedia(video.key);
   if (bytes == null) throw const AppFailure(FailureCode.mediaNotFound);
   return bytes;
 }
 
-/// Téléchargements de vidéos en cours (clé du coffre).
-final videoDownloadsProvider = NotifierProvider<VideoDownloads, Set<String>>(VideoDownloads.new);
+/// Téléchargements en cours (clé du coffre) : vidéos (lot 7.5) et documents (lot 7.6).
+final mediaDownloadsProvider = NotifierProvider<MediaDownloads, Set<String>>(MediaDownloads.new);
 
-class VideoDownloads extends Notifier<Set<String>> {
+class MediaDownloads extends Notifier<Set<String>> {
   @override
   Set<String> build() => const {};
 
-  /// Télécharge la vidéo, la range chiffrée jusqu'à l'expiration du message.
-  Future<void> download(PhotoRef video) async {
-    final path = video.path;
-    final until = video.expiresAt;
-    if (state.contains(video.key) || path == null || until == null) return;
+  /// Télécharge le fichier ([kind] : « video » ou « document »), le range chiffré jusqu'à
+  /// l'expiration du message.
+  Future<void> download(PhotoRef media, {String kind = 'video'}) async {
+    final path = media.path;
+    final until = media.expiresAt;
+    if (state.contains(media.key) || path == null || until == null) return;
     if (!until.isAfter(DateTime.now())) throw const AppFailure(FailureCode.messageExpired);
-    state = {...state, video.key};
+    state = {...state, media.key};
     try {
-      final bytes = await ref.read(messagingApiProvider).downloadVideo(path);
-      countData(ref, received: bytes.length, kind: 'video');
-      await ref.read(localCacheProvider).putMedia(video.key, bytes, until);
-      ref.invalidate(videoStoredProvider(video));
+      final api = ref.read(messagingApiProvider);
+      final bytes = kind == 'document'
+          ? await api.downloadDocument(path)
+          : await api.downloadVideo(path);
+      countData(ref, received: bytes.length, kind: kind);
+      await ref.read(localCacheProvider).putMedia(media.key, bytes, until);
+      ref.invalidate(mediaStoredProvider(media));
     } on Object catch (e) {
       final failure = toAppFailure(e);
       if (failure.code == FailureCode.network) {
@@ -1443,10 +1506,15 @@ class VideoDownloads extends Notifier<Set<String>> {
       }
       throw failure;
     } finally {
-      state = {...state}..remove(video.key);
+      state = {...state}..remove(media.key);
     }
   }
 }
+
+/// Lot 7.6 : documents restants aujourd'hui (le serveur reste l'autorité à l'envoi).
+final documentQuotaProvider = FutureProvider.autoDispose<PhotoQuota>(
+  (ref) => ref.watch(messagingApiProvider).getDocumentQuota(),
+);
 
 // ------------------------------------------------------------------------
 // Groupes (lot 3.3)
