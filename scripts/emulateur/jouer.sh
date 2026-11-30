@@ -29,7 +29,21 @@ fi
 echo "### Android $VERSION — vitesse (émulateur d'entrée de gamme, mode profile)" >> "$RESUME"
 flutter build apk --profile --target-platform android-x64 "${DEFINES[@]}"
 adb -s "$DEVICE" uninstall com.privio.app >/dev/null 2>&1 || true
-adb -s "$DEVICE" install -r build/app/outputs/flutter-apk/app-profile.apk >/dev/null
+# L'installation reste parfois bloquée sur l'émulateur Android 7 (2 Go) : 5 min au plus par
+# essai, 3 essais, le service adb relancé entre deux (avant : attente jusqu'à l'arrêt du job).
+installe=0
+for essai in 1 2 3; do
+  if timeout 300 adb -s "$DEVICE" install -r build/app/outputs/flutter-apk/app-profile.apk >/dev/null; then
+    installe=1
+    break
+  fi
+  echo "::warning::Installation bloquée ou refusée (essai $essai), nouvel essai"
+  adb kill-server || true
+  adb start-server || true
+  adb -s "$DEVICE" wait-for-device
+  adb -s "$DEVICE" uninstall com.privio.app >/dev/null 2>&1 || true
+done
+[ "$installe" -eq 1 ] || { echo "::error::Installation impossible sur l'émulateur"; exit 1; }
 temps=()
 for essai in 1 2 3 4; do
   adb -s "$DEVICE" shell am force-stop com.privio.app
@@ -59,7 +73,8 @@ adb -s "$DEVICE" uninstall com.privio.app >/dev/null 2>&1 || true
 statut=0
 mkdir -p build && rm -f build/mesures.json
 set +e
-flutter drive --profile -d "$DEVICE" "${DEFINES[@]}" \
+# 25 min au plus (installation comprise) : une installation bloquée n'arrête plus tout le job.
+timeout 1500 flutter drive --profile -d "$DEVICE" "${DEFINES[@]}" \
   --driver=test_driver/mesures.dart --target=integration_test/vitesse_test.dart \
   2>&1 | tee build/drive.log
 statut=${PIPESTATUS[0]}
