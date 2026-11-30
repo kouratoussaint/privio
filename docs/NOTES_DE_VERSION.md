@@ -14,6 +14,14 @@ disponible (lot 6.4, ADR-060). À chaque livraison, ajouter une entrée **en hau
 Chaque version verte de la CI sur `main` est publiée automatiquement si l'application a
 changé ; la note reprend les entrées pas encore publiées.
 
+## Bouton « Joindre »
+### Améliorations
+- Le trombone remplace l'appareil photo dans la barre d'écriture : il ouvre « Joindre »
+  pour envoyer une photo, une vidéo ou un document PDF.
+- Chaque choix indique combien il vous en reste aujourd'hui ; s'il n'est plus possible,
+  il est grisé et la raison est expliquée.
+- Le message vocal ne change pas : maintenez le micro.
+
 ## Mises à jour dans l'application
 ### Ajouts
 - Privio vérifie à chaque ouverture s'il existe une nouvelle version et vous la propose,

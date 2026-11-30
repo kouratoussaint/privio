@@ -304,7 +304,7 @@ Future<void> parcoursComplet(
 
   // ── Photo ───────────────────────────────────────────────────────────────────────
   etape('photo');
-  await toucher(tester, cle('composer.photo'));
+  await toucher(tester, cle('composer.attach'));
   await toucher(tester, cle('photo.gallery'));
   await attendre(tester, cle('photo.compose'));
   await toucher(tester, cle('photo.send'));

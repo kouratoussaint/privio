@@ -9,6 +9,7 @@ import 'package:privio/domain/models/account.dart';
 import 'package:privio/domain/models/console_team.dart';
 import 'package:privio/domain/models/messaging.dart';
 import 'package:privio/ui/features/conversations/chat_screen.dart' show quoteLabel;
+import 'package:privio/ui/features/conversations/photo_widgets.dart' show AttachTile;
 
 import '../helpers/fakes.dart';
 
@@ -54,11 +55,9 @@ void main() {
     tester,
   ) async {
     final deps = await _openBob(tester);
-    await _tap(tester, 'composer.photo');
-    expect(
-      find.text('Il vous reste 5 documents aujourd’hui (5 par jour). PDF de 10 Mo au plus.'),
-      findsOneWidget,
-    );
+    await _tap(tester, 'composer.attach');
+    expect(find.text('5 restants'), findsOneWidget);
+    expect(find.textContaining('PDF de 10 Mo au plus.'), findsOneWidget);
     await _tap(tester, 'document.pick');
 
     expect(find.byKey(const Key('document.confirm')), findsOneWidget);
@@ -105,7 +104,7 @@ void main() {
   ) async {
     final deps = await _openBob(tester);
     deps.documents.pagesFailure = const AppFailure(FailureCode.documentProtected);
-    await _tap(tester, 'composer.photo');
+    await _tap(tester, 'composer.attach');
     await _tap(tester, 'document.pick');
     expect(find.byKey(const Key('document.confirm')), findsNothing);
     expect(_snack(tester), contains('protégé par un mot de passe'));
@@ -116,7 +115,7 @@ void main() {
   testWidgets('PDF trop lourd : message clair', (tester) async {
     final deps = await _openBob(tester);
     deps.documents.pickFailure = const AppFailure(FailureCode.mediaTooLarge);
-    await _tap(tester, 'composer.photo');
+    await _tap(tester, 'composer.attach');
     await _tap(tester, 'document.pick');
     expect(_snack(tester), isNotEmpty);
     expect(deps.messaging.sentDocumentNames, isEmpty);
@@ -124,19 +123,20 @@ void main() {
 
   testWidgets('plus de documents aujourd’hui : choix désactivé', (tester) async {
     await _openBob(tester, before: (d) => d.messaging.documentsUsed = 5);
-    await _tap(tester, 'composer.photo');
+    await _tap(tester, 'composer.attach');
     expect(find.textContaining('Vous avez envoyé vos 5 documents du jour.'), findsOneWidget);
-    expect(tester.widget<ListTile>(find.byKey(const Key('document.pick'))).enabled, isFalse);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('document.pick'))).enabled, isFalse);
   });
 
-  testWidgets('documents coupés dans la console : non proposés', (tester) async {
+  testWidgets('documents coupés dans la console : tuile grisée', (tester) async {
     await _openBob(
       tester,
       before: (d) => d.messaging.policies = const {'document_upload_enabled': false},
     );
-    await _tap(tester, 'composer.photo');
-    expect(find.byKey(const Key('document.pick')), findsNothing);
-    expect(find.byKey(const Key('video.gallery')), findsOneWidget);
+    await _tap(tester, 'composer.attach');
+    expect(tester.widget<AttachTile>(find.byKey(const Key('document.pick'))).enabled, isFalse);
+    expect(find.text('Les documents ne sont pas disponibles pour le moment.'), findsOneWidget);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('video.gallery'))).enabled, isTrue);
   });
 
   test('nom, citation, console', () {

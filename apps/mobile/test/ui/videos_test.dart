@@ -13,6 +13,7 @@ import 'package:privio/domain/models/console.dart';
 import 'package:privio/domain/models/console_team.dart';
 import 'package:privio/domain/models/messaging.dart';
 import 'package:privio/ui/features/conversations/chat_screen.dart' show quoteLabel;
+import 'package:privio/ui/features/conversations/photo_widgets.dart' show AttachTile;
 import 'package:privio/ui/features/conversations/video_widgets.dart';
 
 import '../helpers/fakes.dart';
@@ -52,7 +53,7 @@ Future<void> _tap(WidgetTester tester, String key) async {
 
 /// Bouton photo → « Choisir une vidéo » → préparation → aperçu.
 Future<void> _chooseVideo(WidgetTester tester) async {
-  await _tap(tester, 'composer.photo');
+  await _tap(tester, 'composer.attach');
   await _tap(tester, 'video.gallery');
 }
 
@@ -66,11 +67,9 @@ void main() {
   ) async {
     final deps = await _openBob(tester);
     final hold = deps.messaging.holdVideo = Completer<void>();
-    await _tap(tester, 'composer.photo');
-    expect(
-      find.text('Il vous reste 2 vidéos aujourd’hui (2 par jour). 60 s au plus.'),
-      findsOneWidget,
-    );
+    await _tap(tester, 'composer.attach');
+    expect(find.text('2 restantes'), findsNWidgets(2));
+    expect(find.textContaining('Vidéos de 60\u00A0s au plus.'), findsOneWidget);
     await _tap(tester, 'video.gallery');
     expect(deps.videos.sources, [PhotoSource.gallery]);
     expect(deps.videos.maxSeconds, [60], reason: 'durée maximale réglée dans la console');
@@ -150,7 +149,7 @@ void main() {
   testWidgets('préparation annulée : rien n’est envoyé', (tester) async {
     final deps = await _openBob(tester);
     deps.videos.hold = Completer<void>();
-    await _tap(tester, 'composer.photo');
+    await _tap(tester, 'composer.attach');
     await tester.tap(find.byKey(const Key('video.camera')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -178,12 +177,12 @@ void main() {
     tester,
   ) async {
     final deps = await _openBob(tester, before: (d) => d.messaging.videosUsed = 2);
-    await _tap(tester, 'composer.photo');
+    await _tap(tester, 'composer.attach');
     expect(find.textContaining('Vous avez envoyé vos 2 vidéos du jour.'), findsOneWidget);
-    expect(tester.widget<ListTile>(find.byKey(const Key('video.gallery'))).enabled, isFalse);
-    expect(tester.widget<ListTile>(find.byKey(const Key('video.camera'))).enabled, isFalse);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('video.gallery'))).enabled, isFalse);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('video.camera'))).enabled, isFalse);
     expect(
-      tester.widget<ListTile>(find.byKey(const Key('photo.gallery'))).enabled,
+      tester.widget<AttachTile>(find.byKey(const Key('photo.gallery'))).enabled,
       isTrue,
       reason: 'les photos ont leur propre compteur',
     );
@@ -200,14 +199,19 @@ void main() {
     expect(_snack(tester), contains('toutes vos vidéos du jour'));
   });
 
-  testWidgets('vidéos coupées dans la console : seules les photos sont proposées', (tester) async {
-    await _openBob(
+  testWidgets('vidéos coupées dans la console : tuiles grisées, raison affichée', (tester) async {
+    final deps = await _openBob(
       tester,
       before: (d) => d.messaging.policies = const {'video_upload_enabled': false},
     );
-    await _tap(tester, 'composer.photo');
-    expect(find.byKey(const Key('photo.gallery')), findsOneWidget);
-    expect(find.byKey(const Key('video.gallery')), findsNothing);
+    await _tap(tester, 'composer.attach');
+    expect(tester.widget<AttachTile>(find.byKey(const Key('photo.gallery'))).enabled, isTrue);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('video.gallery'))).enabled, isFalse);
+    expect(find.text('Les vidéos ne sont pas disponibles pour le moment.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('video.gallery')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('attach.sheet')), findsOneWidget, reason: 'tuile grisée');
+    expect(deps.videos.sources, isEmpty);
   });
 
   test('modèle : taille, type, citation et durée', () {

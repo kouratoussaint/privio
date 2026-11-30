@@ -6,6 +6,7 @@ import 'package:privio/core/errors/app_failure.dart';
 import 'package:privio/data/services/photo_picker.dart';
 import 'package:privio/data/storage/local_cache.dart';
 import 'package:privio/domain/models/account.dart';
+import 'package:privio/ui/features/conversations/photo_widgets.dart' show AttachTile;
 
 import '../helpers/fakes.dart';
 
@@ -44,7 +45,7 @@ Future<TestDeps> _openChatWithBob(WidgetTester tester, {TestDeps? deps}) async {
 
 /// Bouton photo → galerie → aperçu (légende) → envoi.
 Future<void> _sendPhoto(WidgetTester tester, {String caption = ''}) async {
-  await tester.tap(find.byKey(const Key('composer.photo')));
+  await tester.tap(find.byKey(const Key('composer.attach')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('photo.gallery')));
   await tester.pumpAndSettle();
@@ -61,9 +62,10 @@ String _snack(WidgetTester tester) => tester
 void main() {
   testWidgets('envoyer une photo avec légende\u202F: compteur, aperçu, bulle', (tester) async {
     final deps = await _openChatWithBob(tester);
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
-    expect(find.text('Il vous reste 5 photos aujourd’hui (5 par jour).'), findsOneWidget);
+    // Lot 7.7 : tuiles avec ce qui reste aujourd'hui.
+    expect(find.text('5 restantes'), findsNWidgets(2));
     await tester.tap(find.byKey(const Key('photo.gallery')));
     await tester.pumpAndSettle();
     expect(deps.photos.sources, [PhotoSource.gallery]);
@@ -89,14 +91,13 @@ void main() {
     final deps = _deps();
     deps.messaging.photosUsed = 5;
     await _openChatWithBob(tester, deps: deps);
-    // Lot 4.4 : icône atténuée avec la pastille « 0 » avant même de toucher.
-    expect(
-      find.descendant(of: find.byKey(const Key('composer.photo')), matching: find.text('0')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
+    // Lot 7.7 : tuiles grisées « Demain », raison sous la grille.
     expect(find.textContaining('Prochaines photos demain'), findsOneWidget);
+    expect(find.text('Demain'), findsNWidgets(2));
+    expect(tester.widget<AttachTile>(find.byKey(const Key('photo.gallery'))).enabled, isFalse);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('photo.camera'))).enabled, isFalse);
     await tester.tap(find.byKey(const Key('photo.gallery')), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(deps.photos.sources, isEmpty);
@@ -108,7 +109,7 @@ void main() {
   ) async {
     final deps = await _openChatWithBob(tester);
     deps.messaging.photosUsed = 5; // photos envoyées depuis un autre appareil
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Prochaines photos demain'), findsOneWidget);
   });
@@ -117,7 +118,7 @@ void main() {
     tester,
   ) async {
     final deps = await _openChatWithBob(tester);
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     deps.messaging.photosUsed = 5; // le compteur a changé depuis l'ouverture de la feuille
     await tester.tap(find.byKey(const Key('photo.gallery')));
@@ -131,14 +132,14 @@ void main() {
 
   testWidgets('aperçu annulé ou sélection abandonnée\u202F: rien n’est envoyé', (tester) async {
     final deps = await _openChatWithBob(tester);
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo.camera')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo.compose.cancel')));
     await tester.pumpAndSettle();
     deps.photos.photo = null;
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo.gallery')));
     await tester.pumpAndSettle();
@@ -296,7 +297,7 @@ void main() {
   testWidgets('appareil photo indisponible\u202F: message clair', (tester) async {
     final deps = await _openChatWithBob(tester);
     deps.photos.failure = const AppFailure(FailureCode.cameraUnavailable);
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo.camera')));
     await tester.pumpAndSettle();
@@ -310,7 +311,7 @@ void main() {
     deps.messaging.photosUsed = 2; // 3 restantes
     deps.photos.many = [testJpeg(), testJpeg(), testJpeg(), testJpeg()];
     await _openChatWithBob(tester, deps: deps);
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo.gallery')));
     await tester.pumpAndSettle();
@@ -338,12 +339,54 @@ void main() {
 
   testWidgets('appareil photo\u202F: toujours une seule photo', (tester) async {
     final deps = await _openChatWithBob(tester);
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo.camera')));
     await tester.pumpAndSettle();
     expect(deps.photos.limits, isEmpty);
     expect(find.text('Envoyer une photo'), findsOneWidget);
     expect(find.byKey(const Key('photo.compose.remove')), findsNothing);
+  });
+
+  testWidgets('lot 7.7 : trombone « Joindre », cinq tuiles, micro inchangé, petit écran', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320 * 2, 640 * 2);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.platformDispatcher.clearTextScaleFactorTestValue());
+    final deps = await _openChatWithBob(tester);
+    expect(
+      tester.widget<IconButton>(find.byKey(const Key('composer.attach'))).tooltip,
+      'Joindre une photo, une vidéo ou un document',
+    );
+    expect(find.byIcon(Icons.photo_camera_outlined), findsNothing, reason: 'plus d’appareil photo');
+    expect(find.byKey(const Key('chat.mic')), findsOneWidget, reason: 'le vocal reste au micro');
+    await tester.tap(find.byKey(const Key('composer.attach')));
+    await tester.pumpAndSettle();
+    expect(find.text('Joindre'), findsOneWidget);
+    for (final k in [
+      'photo.camera',
+      'photo.gallery',
+      'video.camera',
+      'video.gallery',
+      'document.pick',
+    ]) {
+      expect(tester.widget<AttachTile>(find.byKey(Key(k))).enabled, isTrue, reason: k);
+    }
+    for (final t in [
+      'Appareil photo',
+      'Photo de la galerie',
+      'Filmer une vidéo',
+      'Vidéo de la galerie',
+      'Document PDF',
+    ]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.byKey(const Key('photo.quota')), findsNothing, reason: 'aucune raison à donner');
+    await tester.tap(find.byKey(const Key('photo.camera')));
+    await tester.pumpAndSettle();
+    expect(deps.photos.sources, [PhotoSource.camera]);
   });
 }

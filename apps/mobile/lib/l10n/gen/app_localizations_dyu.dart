@@ -1047,9 +1047,6 @@ class AppLocalizationsDyu extends AppLocalizations {
   String get emojisAutocollants => 'Émojis et autocollants';
 
   @override
-  String get plusPhotosAujourdHui => 'Plus de photos aujourd’hui';
-
-  @override
   String get envoyerPhoto => 'Envoyer une photo';
 
   @override
@@ -5286,4 +5283,61 @@ class AppLocalizationsDyu extends AppLocalizations {
   @override
   String get majCommentCaMarche =>
       'Privio vérifie à chaque ouverture s’il existe une nouvelle version. Elle se télécharge depuis la page publique du projet, son empreinte est vérifiée, puis Android l’installe par-dessus la vôtre : vos discussions sont conservées.';
+
+  @override
+  String get joindre => 'Joindre une photo, une vidéo ou un document';
+
+  @override
+  String get joindreTitre => 'Joindre';
+
+  @override
+  String get tuileAppareilPhoto => 'Appareil photo';
+
+  @override
+  String get tuilePhotoGalerie => 'Photo de la galerie';
+
+  @override
+  String get tuileFilmer => 'Filmer une vidéo';
+
+  @override
+  String get tuileVideoGalerie => 'Vidéo de la galerie';
+
+  @override
+  String get tuileDocumentPdf => 'Document PDF';
+
+  @override
+  String get uneRestante => '1 restante';
+
+  @override
+  String nRestantes(Object n) {
+    return '$n restantes';
+  }
+
+  @override
+  String get unRestant => '1 restant';
+
+  @override
+  String nRestants(Object n) {
+    return '$n restants';
+  }
+
+  @override
+  String get tuileDemain => 'Demain';
+
+  @override
+  String get tuileIndisponible => 'Indisponible';
+
+  @override
+  String get photosIndisponibles => 'Les photos ne sont pas disponibles pour le moment.';
+
+  @override
+  String get videosIndisponibles => 'Les vidéos ne sont pas disponibles pour le moment.';
+
+  @override
+  String get documentsIndisponibles => 'Les documents ne sont pas disponibles pour le moment.';
+
+  @override
+  String limiteVideos(Object secondes) {
+    return 'Vidéos de $secondes s au plus.';
+  }
 }

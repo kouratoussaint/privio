@@ -215,7 +215,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('chat.input')), findsNothing);
-    expect(find.byKey(const Key('composer.photo')), findsNothing);
+    expect(find.byKey(const Key('composer.attach')), findsNothing);
   });
 
   testWidgets(

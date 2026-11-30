@@ -702,10 +702,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       documentQuota = null;
     }
     if (!mounted) return;
-    final choice = await showMediaSourceSheet(
+    final choice = await showAttachSheet(
       context,
-      quota: quota,
       photos: features.photo,
+      photoQuota: quota,
       videos: features.videoSend,
       videoQuota: videoQuota,
       videoMaxSeconds: rules.videoMaxSeconds,
@@ -2139,7 +2139,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     busy: _preparingPhoto,
                     onEmojiTap: voice is VoiceRecording ? null : _togglePanel,
                     panelOpen: _panel,
-                    photosLeft: ref.watch(photoQuotaProvider).value?.remaining,
                     ttlActive: _nextTtl != null,
                     strip: voice is VoiceRecording
                         ? VoiceRecordingStrip(
@@ -3521,7 +3520,6 @@ class _Composer extends StatelessWidget {
     this.onTtlTap,
     this.onPhotoTap,
     this.busy = false,
-    this.photosLeft,
     this.ttlActive = false,
     this.onChanged,
     this.onEmojiTap,
@@ -3532,11 +3530,8 @@ class _Composer extends StatelessWidget {
   final VoidCallback? onEmojiTap;
   final bool panelOpen;
 
-  /// Bouton photo (absent pendant une modification ou un enregistrement).
+  /// Trombone « Joindre » (lot 7.7 ; absent pendant une modification ou un enregistrement).
   final VoidCallback? onPhotoTap;
-
-  /// Photos restantes aujourd'hui (null : inconnu). À 0, l'icône est atténuée (lot 4.4).
-  final int? photosLeft;
 
   /// Photo en préparation : petit indicateur à la place du bouton.
   final bool busy;
@@ -3651,20 +3646,14 @@ class _Composer extends StatelessWidget {
                             )
                           else if (onPhotoTap != null)
                             IconButton(
-                              key: const Key('composer.photo'),
-                              tooltip: photosLeft == 0
-                                  ? L.t.plusPhotosAujourdHui
-                                  : L.t.envoyerPhoto,
+                              key: const Key('composer.attach'),
+                              tooltip: L.t.joindre,
                               onPressed: onPhotoTap,
-                              icon: Badge(
-                                key: const Key('composer.photo_none'),
-                                isLabelVisible: photosLeft == 0,
-                                label: const Text('0'),
+                              icon: Transform.rotate(
+                                angle: 0.6,
                                 child: Icon(
-                                  Icons.photo_camera_outlined,
-                                  color: theme.colorScheme.onSurfaceVariant.withValues(
-                                    alpha: photosLeft == 0 ? 0.38 : 1,
-                                  ),
+                                  Icons.attach_file,
+                                  color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ),

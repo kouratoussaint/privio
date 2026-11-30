@@ -504,3 +504,10 @@ processeur, reprise après coupure, avertissement hors Wi-Fi) est vérifié par 
 puis l'installateur d'Android demande la confirmation. Une version peut être rendue
 obligatoire par sa note (`Obligatoire : oui`) ou par la version minimale de la console.
 Paramètres → « À propos de Privio » (ADR-060).
+
+## Amendement 39 — Bouton « Joindre » (30 novembre 2026, lot 7.7)
+Dans la barre d'écriture, un trombone remplace l'icône appareil photo. Il ouvre la feuille
+« Joindre » : tuiles Appareil photo, Photo de la galerie, Filmer une vidéo, Vidéo de la
+galerie, Document PDF, chacune avec ce qui reste aujourd'hui, grisée si la limite est
+atteinte ou si la console l'a coupée (raison affichée). Le message vocal reste au bouton
+micro (ADR-061).

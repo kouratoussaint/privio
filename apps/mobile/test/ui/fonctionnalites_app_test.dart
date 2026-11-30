@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:privio/app.dart';
 import 'package:privio/domain/models/account.dart';
+import 'package:privio/ui/features/conversations/photo_widgets.dart' show AttachTile;
 import 'package:privio/ui/features/home/home_shell.dart';
 
 import '../helpers/fakes.dart';
@@ -43,7 +44,7 @@ void main() {
     expect(find.byKey(const Key('chat.call')), findsOneWidget);
     expect(find.byKey(const Key('chat.video')), findsOneWidget);
     expect(find.byKey(const Key('chat.mic')), findsOneWidget);
-    expect(find.byKey(const Key('composer.photo')), findsOneWidget);
+    expect(find.byKey(const Key('composer.attach')), findsOneWidget);
   });
 
   testWidgets('appels, vocaux, photos, vidéos et documents coupés : boutons masqués', (
@@ -64,7 +65,7 @@ void main() {
     expect(find.byKey(const Key('chat.call')), findsNothing);
     expect(find.byKey(const Key('chat.video')), findsNothing, reason: 'la vidéo suppose l’audio');
     expect(find.byKey(const Key('chat.mic')), findsNothing);
-    expect(find.byKey(const Key('composer.photo')), findsNothing);
+    expect(find.byKey(const Key('composer.attach')), findsNothing);
     final send = tester.widget<IconButton>(find.byKey(const Key('chat.send')));
     expect(send.onPressed, isNull, reason: 'rien à envoyer');
     await tester.enterText(find.byType(TextField).last, 'Salut');
@@ -72,16 +73,15 @@ void main() {
     expect(tester.widget<IconButton>(find.byKey(const Key('chat.send'))).onPressed, isNotNull);
   });
 
-  testWidgets('photos coupées, vidéos permises (lot 7.5) : seules les vidéos sont proposées', (
-    tester,
-  ) async {
+  testWidgets('photos coupées, vidéos permises (lot 7.5) : tuiles photo grisées', (tester) async {
     await _start(tester, _deps({'photo_enabled': false}));
     await tester.tap(find.byKey(const Key('conversation.conv-bob')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('photo.gallery')), findsNothing);
-    expect(find.byKey(const Key('video.gallery')), findsOneWidget);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('photo.gallery'))).enabled, isFalse);
+    expect(find.text('Les photos ne sont pas disponibles pour le moment.'), findsOneWidget);
+    expect(tester.widget<AttachTile>(find.byKey(const Key('video.gallery'))).enabled, isTrue);
   });
 
   testWidgets('vidéo seule coupée ; groupes et liens coupés', (tester) async {

@@ -161,7 +161,7 @@ void main() {
     final deps = _deps();
     await _start(tester, deps);
     await _openBob(tester);
-    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.tap(find.byKey(const Key('composer.attach')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo.gallery')));
     await tester.pumpAndSettle();

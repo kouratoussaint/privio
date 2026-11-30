@@ -1930,12 +1930,6 @@ abstract class AppLocalizations {
   /// **'Émojis et autocollants'**
   String get emojisAutocollants;
 
-  /// Écran : ui/features/conversations/chat_screen.dart
-  ///
-  /// In fr, this message translates to:
-  /// **'Plus de photos aujourd’hui'**
-  String get plusPhotosAujourdHui;
-
   /// Écran : ui/features/conversations/chat_screen.dart, ui/features/conversations/photo_widgets.dart
   ///
   /// In fr, this message translates to:
@@ -8895,6 +8889,108 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Privio vérifie à chaque ouverture s’il existe une nouvelle version. Elle se télécharge depuis la page publique du projet, son empreinte est vérifiée, puis Android l’installe par-dessus la vôtre : vos discussions sont conservées.'**
   String get majCommentCaMarche;
+
+  /// Écran : ui/features/conversations/chat_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Joindre une photo, une vidéo ou un document'**
+  String get joindre;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Joindre'**
+  String get joindreTitre;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil photo'**
+  String get tuileAppareilPhoto;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo de la galerie'**
+  String get tuilePhotoGalerie;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Filmer une vidéo'**
+  String get tuileFilmer;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéo de la galerie'**
+  String get tuileVideoGalerie;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Document PDF'**
+  String get tuileDocumentPdf;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'1 restante'**
+  String get uneRestante;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} restantes'**
+  String nRestantes(Object n);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'1 restant'**
+  String get unRestant;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} restants'**
+  String nRestants(Object n);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Demain'**
+  String get tuileDemain;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Indisponible'**
+  String get tuileIndisponible;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Les photos ne sont pas disponibles pour le moment.'**
+  String get photosIndisponibles;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Les vidéos ne sont pas disponibles pour le moment.'**
+  String get videosIndisponibles;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Les documents ne sont pas disponibles pour le moment.'**
+  String get documentsIndisponibles;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéos de {secondes} s au plus.'**
+  String limiteVideos(Object secondes);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

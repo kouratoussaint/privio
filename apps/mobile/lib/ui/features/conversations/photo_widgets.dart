@@ -267,136 +267,248 @@ class PhotoViewerScreen extends StatelessWidget {
   }
 }
 
-/// Feuille de choix : appareil photo ou galerie, avec le compteur du jour (PHOTO-005).
-/// Ce que la personne veut envoyer depuis le bouton photo (lots 7.5 et 7.6 : photo, vidéo
-/// ou document).
+/// Ce que la personne veut joindre depuis le trombone (lot 7.7).
 enum MediaChoice { photoCamera, photoGallery, videoCamera, videoGallery, document }
 
-/// Choix d'une photo (appareil ou galerie) et, si les vidéos sont activées (lot 7.5), d'une
-/// vidéo (filmer ou galerie), avec le compteur du jour de chacune.
-Future<MediaChoice?> showMediaSourceSheet(
+/// Couleurs des tuiles, une par type (icône blanche lisible en clair comme en sombre).
+const _photoColor = Color(0xFF8E44AD);
+const _videoColor = Color(0xFFD81B60);
+const _documentColor = Color(0xFF1E88E5);
+
+/// Lot 7.7 : feuille « Joindre » ouverte par le trombone. Grille de tuiles (photo, vidéo,
+/// document) ; chacune indique ce qui reste aujourd'hui et se grise quand la limite est
+/// atteinte ou que la console a coupé ce type. Les raisons s'affichent sous la grille.
+Future<MediaChoice?> showAttachSheet(
   BuildContext context, {
-  PhotoQuota? quota,
   bool photos = true,
-  bool videos = false,
+  PhotoQuota? photoQuota,
+  bool videos = true,
   PhotoQuota? videoQuota,
   int videoMaxSeconds = 60,
-  bool documents = false,
+  bool documents = true,
   PhotoQuota? documentQuota,
   int documentMaxBytes = 10485760,
 }) {
-  final noPhoto = !photos || (quota != null && quota.remaining == 0);
-  final noVideo = videoQuota != null && videoQuota.remaining == 0;
-  final noDocument = documentQuota != null && documentQuota.remaining == 0;
+  bool spent(PhotoQuota? q) => q != null && q.remaining == 0;
+  String status(bool on, PhotoQuota? q, {required bool feminine}) {
+    if (!on) return L.t.tuileIndisponible;
+    if (q == null) return '';
+    return switch (q.remaining) {
+      0 => L.t.tuileDemain,
+      1 => feminine ? L.t.uneRestante : L.t.unRestant,
+      final n => feminine ? L.t.nRestantes(n) : L.t.nRestants(n),
+    };
+  }
+
+  final photoOk = photos && !spent(photoQuota);
+  final videoOk = videos && !spent(videoQuota);
+  final documentOk = documents && !spent(documentQuota);
+  final reasons = <(Key, String)>[
+    if (!photos)
+      (const Key('photo.quota'), L.t.photosIndisponibles)
+    else if (spent(photoQuota))
+      (const Key('photo.quota'), photoQuotaText(photoQuota!)),
+    if (!videos)
+      (const Key('video.quota'), L.t.videosIndisponibles)
+    else if (spent(videoQuota))
+      (const Key('video.quota'), videoQuotaSheetText(videoQuota!)),
+    if (!documents)
+      (const Key('document.quota'), L.t.documentsIndisponibles)
+    else if (spent(documentQuota))
+      (const Key('document.quota'), documentQuotaSheetText(documentQuota!)),
+  ];
+  final limits = [
+    if (videoOk) L.t.limiteVideos(videoMaxSeconds),
+    if (documentOk) L.t.documentTailleMax(formatBytes(documentMaxBytes)),
+  ].join(' ');
+
   return showModalBottomSheet<MediaChoice>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (ctx) {
       final theme = Theme.of(ctx);
-      final p = PrivioPalette.of(ctx);
-      Widget heading(String title, String help, Key key, bool none) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          PrivioSpacing.xl,
-          PrivioSpacing.xs,
-          PrivioSpacing.xl,
-          PrivioSpacing.xs,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: PrivioSpacing.xs),
-            Text(
-              help,
-              key: key,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: none ? theme.colorScheme.error : null,
-              ),
-            ),
-          ],
-        ),
+      Widget tile(
+        Key key,
+        IconData icon,
+        Color color,
+        String label,
+        String sub,
+        bool enabled,
+        MediaChoice choice,
+      ) => AttachTile(
+        key: key,
+        icon: icon,
+        color: color,
+        label: label,
+        status: sub,
+        enabled: enabled,
+        onTap: () => Navigator.pop(ctx, choice),
       );
+      final photoSub = status(photos, photoQuota, feminine: true);
+      final videoSub = status(videos, videoQuota, feminine: true);
       return SafeArea(
         child: SingleChildScrollView(
+          key: const Key('attach.sheet'),
+          padding: const EdgeInsets.fromLTRB(PrivioSpacing.l, 0, PrivioSpacing.l, PrivioSpacing.l),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (photos) ...[
-                heading(
-                  L.t.envoyerPhoto,
-                  quota == null ? L.t.photosLimiteesChaqueJourElles : photoQuotaText(quota),
-                  const Key('photo.quota'),
-                  noPhoto,
+              Padding(
+                padding: const EdgeInsets.only(left: PrivioSpacing.s, bottom: PrivioSpacing.m),
+                child: Text(L.t.joindreTitre, style: theme.textTheme.titleMedium),
+              ),
+              // Trois tuiles par ligne ; hauteur libre (grandes polices).
+              LayoutBuilder(
+                builder: (_, box) => Wrap(
+                  spacing: PrivioSpacing.s,
+                  runSpacing: PrivioSpacing.s,
+                  children: [
+                    for (final t in [
+                      tile(
+                        const Key('photo.camera'),
+                        Icons.photo_camera_outlined,
+                        _photoColor,
+                        L.t.tuileAppareilPhoto,
+                        photoSub,
+                        photoOk,
+                        MediaChoice.photoCamera,
+                      ),
+                      tile(
+                        const Key('photo.gallery'),
+                        Icons.photo_library_outlined,
+                        _photoColor,
+                        L.t.tuilePhotoGalerie,
+                        photoSub,
+                        photoOk,
+                        MediaChoice.photoGallery,
+                      ),
+                      tile(
+                        const Key('video.camera'),
+                        Icons.videocam_outlined,
+                        _videoColor,
+                        L.t.tuileFilmer,
+                        videoSub,
+                        videoOk,
+                        MediaChoice.videoCamera,
+                      ),
+                      tile(
+                        const Key('video.gallery'),
+                        Icons.video_library_outlined,
+                        _videoColor,
+                        L.t.tuileVideoGalerie,
+                        videoSub,
+                        videoOk,
+                        MediaChoice.videoGallery,
+                      ),
+                      tile(
+                        const Key('document.pick'),
+                        Icons.picture_as_pdf_outlined,
+                        _documentColor,
+                        L.t.tuileDocumentPdf,
+                        status(documents, documentQuota, feminine: false),
+                        documentOk,
+                        MediaChoice.document,
+                      ),
+                    ])
+                      SizedBox(width: (box.maxWidth - 2 * PrivioSpacing.s) / 3, child: t),
+                  ],
                 ),
-                ListTile(
-                  key: const Key('photo.camera'),
-                  enabled: !noPhoto,
-                  leading: Icon(Icons.photo_camera_outlined, color: p.accentText),
-                  title: Text(L.t.prendrePhoto),
-                  onTap: () => Navigator.pop(ctx, MediaChoice.photoCamera),
+              ),
+              for (final (key, text) in reasons)
+                Padding(
+                  padding: const EdgeInsets.only(top: PrivioSpacing.s),
+                  child: Text(
+                    text,
+                    key: key,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                  ),
                 ),
-                ListTile(
-                  key: const Key('photo.gallery'),
-                  enabled: !noPhoto,
-                  leading: Icon(Icons.photo_library_outlined, color: p.accentText),
-                  title: Text(L.t.choisirDansGalerie),
-                  onTap: () => Navigator.pop(ctx, MediaChoice.photoGallery),
+              if (limits.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: PrivioSpacing.s),
+                  child: Text(
+                    limits,
+                    key: const Key('attach.limits'),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
-              ],
-              if (videos) ...[
-                if (photos) const Divider(height: PrivioSpacing.l),
-                heading(
-                  L.t.envoyerVideo,
-                  videoQuota == null
-                      ? L.t.videosLimiteesChaqueJour(videoMaxSeconds)
-                      : '${videoQuotaSheetText(videoQuota)} ${L.t.videoDureeMax(videoMaxSeconds)}',
-                  const Key('video.quota'),
-                  noVideo,
-                ),
-                ListTile(
-                  key: const Key('video.camera'),
-                  enabled: !noVideo,
-                  leading: Icon(Icons.videocam_outlined, color: p.accentText),
-                  title: Text(L.t.filmerVideo),
-                  onTap: () => Navigator.pop(ctx, MediaChoice.videoCamera),
-                ),
-                ListTile(
-                  key: const Key('video.gallery'),
-                  enabled: !noVideo,
-                  leading: Icon(Icons.video_library_outlined, color: p.accentText),
-                  title: Text(L.t.choisirVideo),
-                  onTap: () => Navigator.pop(ctx, MediaChoice.videoGallery),
-                ),
-              ],
-              // Lot 7.6 : documents PDF.
-              if (documents) ...[
-                if (photos || videos) const Divider(height: PrivioSpacing.l),
-                heading(
-                  L.t.envoyerDocument,
-                  documentQuota == null
-                      ? L.t.documentsLimitesChaqueJour(formatBytes(documentMaxBytes))
-                      : '${documentQuotaSheetText(documentQuota)} '
-                            '${L.t.documentTailleMax(formatBytes(documentMaxBytes))}',
-                  const Key('document.quota'),
-                  noDocument,
-                ),
-                ListTile(
-                  key: const Key('document.pick'),
-                  enabled: !noDocument,
-                  leading: Icon(Icons.picture_as_pdf_outlined, color: p.accentText),
-                  title: Text(L.t.choisirDocumentPdf),
-                  onTap: () => Navigator.pop(ctx, MediaChoice.document),
-                ),
-              ],
-              const SizedBox(height: PrivioSpacing.s),
             ],
           ),
         ),
       );
     },
   );
+}
+
+/// Tuile de la feuille « Joindre » : pastille colorée, nom, état du jour.
+class AttachTile extends StatelessWidget {
+  const AttachTile({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.status,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String status;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: status.isEmpty ? label : '$label, $status',
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.38,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.all(PrivioSpacing.xs),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: color,
+                  child: Icon(icon, color: Colors.white, size: 26),
+                ),
+                const SizedBox(height: PrivioSpacing.xs),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                if (status.isNotEmpty)
+                  Text(
+                    status,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Compteur de documents.

@@ -53,7 +53,7 @@ void main() {
     ) async {
       final deps = await _openBob(tester);
       deps.photos.photo = testJpeg(width: 80, height: 40);
-      await tester.tap(find.byKey(const Key('composer.photo')));
+      await tester.tap(find.byKey(const Key('composer.attach')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('photo.gallery')));
       await tester.pumpAndSettle();
