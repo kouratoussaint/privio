@@ -475,3 +475,14 @@ service, Configuration), dans le menu comme sur l'accueil, qui montre désormais
 rubriques permises au rôle. Chaque rubrique applique **sa couleur** à ses commandes. Une
 seule présentation, celle des Paramètres : introduction, titres de section, cartes,
 filtres alignés, listes vides discrètes, actions d'ajout sous les listes (ADR-057).
+
+## Amendement 36 — Vidéos (30 novembre 2026, lot 7.5)
+Les vidéos peuvent être envoyées (décisions A1, B1, C1, E1, F1 du 30/11/2026), ce qui lève
+pour elles la réserve du dossier v1.0 : **60 s au plus**, recompressées sur le téléphone
+(480 px, 5 à 8 Mo par minute), **16 Mo au plus** ; **2 vidéos par jour**, quota séparé des
+photos ; le serveur vérifie le fichier (MP4 H.264 + AAC, durée et taille réelles) et en
+retire toutes les métadonnées ; aperçu immédiat, vidéo **téléchargée au toucher** ;
+« Vidéos » activé par défaut, coupable dans la console. Mêmes règles que les photos :
+stockage privé, aucun enregistrement ni partage, captures bloquées, effacement avec le
+message. Les documents (PDF seulement, lus dans Privio) suivent au lot 7.6 (ADR-058).
+

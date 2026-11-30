@@ -46,10 +46,15 @@ void main() {
     expect(find.byKey(const Key('composer.photo')), findsOneWidget);
   });
 
-  testWidgets('appels, vocaux et photos coupés : boutons masqués', (tester) async {
+  testWidgets('appels, vocaux, photos et vidéos coupés : boutons masqués', (tester) async {
     await _start(
       tester,
-      _deps({'calls_audio_enabled': false, 'voice_enabled': false, 'photo_enabled': false}),
+      _deps({
+        'calls_audio_enabled': false,
+        'voice_enabled': false,
+        'photo_enabled': false,
+        'video_upload_enabled': false,
+      }),
     );
     await tester.tap(find.byKey(const Key('conversation.conv-bob')));
     await tester.pumpAndSettle();
@@ -62,6 +67,18 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'Salut');
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(find.byKey(const Key('chat.send'))).onPressed, isNotNull);
+  });
+
+  testWidgets('photos coupées, vidéos permises (lot 7.5) : seules les vidéos sont proposées', (
+    tester,
+  ) async {
+    await _start(tester, _deps({'photo_enabled': false}));
+    await tester.tap(find.byKey(const Key('conversation.conv-bob')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('composer.photo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('photo.gallery')), findsNothing);
+    expect(find.byKey(const Key('video.gallery')), findsOneWidget);
   });
 
   testWidgets('vidéo seule coupée ; groupes et liens coupés', (tester) async {

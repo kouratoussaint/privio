@@ -16,6 +16,7 @@ import 'data/services/messaging_api.dart';
 import 'data/services/photo_picker.dart';
 import 'data/services/push_service.dart';
 import 'data/services/realtime_service.dart';
+import 'data/services/video_service.dart';
 import 'data/storage/app_lock_store.dart';
 import 'data/storage/local_flags.dart';
 import 'data/storage/local_store.dart';
@@ -47,6 +48,7 @@ List<Override> privioServerOverrides(SupabaseClient client) => [
 /// Services du téléphone.
 List<Override> privioDeviceOverrides({
   PhotoPicker? photos,
+  VideoService? videos,
   VoiceRecorder? recorder,
   PushService? push,
   CallSystem? callSystem,
@@ -58,6 +60,7 @@ List<Override> privioDeviceOverrides({
   voiceRecorderProvider.overrideWithValue(recorder ?? DeviceVoiceRecorder()),
   audioEngineProvider.overrideWithValue(DeviceAudioEngine()),
   photoPickerProvider.overrideWithValue(photos ?? DevicePhotoPicker()),
+  videoServiceProvider.overrideWithValue(videos ?? DeviceVideoService()),
   if (callSystem != null)
     callSystemProvider.overrideWithValue(callSystem)
   else if (Platform.isAndroid)

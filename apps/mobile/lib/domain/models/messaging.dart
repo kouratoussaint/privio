@@ -426,10 +426,14 @@ class ChatMessage {
     this.linkPreview,
     this.readEraseSeconds,
     this.poll,
+    this.bytes,
   });
 
   final String id;
   final String kind;
+
+  /// Lot 7.5 : taille d'une vidéo (« Télécharger · 6,2 Mo ») ; null pour les autres types.
+  final int? bytes;
 
   /// Lot 10.5 : état d'un sondage (question dans [body]) ; null s'il a été supprimé.
   final PollState? poll;
@@ -485,6 +489,12 @@ class ChatMessage {
   bool get isVoice => kind == 'voice';
   bool get isPhoto => kind == 'photo';
 
+  /// Lot 7.5 : vidéo (aperçu à côté du fichier, téléchargée au toucher).
+  bool get isVideo => kind == 'video';
+
+  /// Vidéo encore lisible (ni supprimée, ni sans fichier).
+  bool get hasViewableVideo => isVideo && !isDeleted && mediaPath != null;
+
   /// Lot 7.3a : autocollant intégré à l'application ; [body] le désigne (« série/nom »).
   bool get isSticker => kind == 'sticker';
 
@@ -538,6 +548,7 @@ class ChatMessage {
     'link_preview': linkPreview?.toJson(),
     'read_erase_seconds': readEraseSeconds,
     'poll': poll?.toJson(),
+    'media_bytes': bytes,
   };
 
   /// Règle d'or : un message expiré n'est jamais affiché, même sans réseau.
@@ -580,6 +591,7 @@ class ChatMessage {
       poll: j['poll'] == null
           ? null
           : PollState.fromJson(Map<String, dynamic>.from(j['poll'] as Map)),
+      bytes: (j['media_bytes'] as num?)?.toInt(),
     );
   }
 
@@ -602,6 +614,7 @@ class ChatMessage {
     mentions: mentions,
     readEraseSeconds: readEraseSeconds,
     poll: poll,
+    bytes: bytes,
   );
 }
 

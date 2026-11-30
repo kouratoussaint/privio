@@ -8493,6 +8493,144 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le journal est vide.'**
   String get journalTechniqueVide;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéo'**
+  String get video;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'🎬 Vidéo'**
+  String get video2;
+
+  /// Écran : ui/features/settings/storage_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéos'**
+  String get videos;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'lire la vidéo'**
+  String get lireVideo;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement en cours…'**
+  String get telechargementEnCours;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéo non téléchargée'**
+  String get videoNonTelechargee;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparation de la vidéo'**
+  String get preparationVideo;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéo non préparée'**
+  String get videoNonPreparee;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'La vidéo est allégée sur votre téléphone avant l’envoi, pour économiser vos données.'**
+  String get preparationVideoAide;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu'**
+  String get apercuVideo;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer une vidéo'**
+  String get envoyerVideo;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'{duree} · {taille} après allègement'**
+  String videoInfoEnvoi(Object duree, Object taille);
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéo trop longue : seules les {secondes} premières secondes seront envoyées.'**
+  String videoCoupee(Object secondes);
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette vidéo ne peut pas être lue ou préparée. Essayez-en une autre.'**
+  String get videoIllisible;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez envoyé toutes vos vidéos du jour. Prochaines vidéos demain, dès minuit.'**
+  String get videoQuotaAtteint;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette vidéo est trop longue.'**
+  String get videoTropLongue;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez envoyé vos {limit} vidéos du jour. Prochaines vidéos demain, dès minuit.'**
+  String vousAvezEnvoyeVosVideos(Object limit);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Il vous reste 1 vidéo aujourd’hui ({limit} par jour).'**
+  String ilVousReste1Video(Object limit);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Il vous reste {n} vidéos aujourd’hui ({limit} par jour).'**
+  String ilVousResteNVideos(Object n, Object limit);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéos limitées chaque jour, {secondes} s au plus. Elles s’effacent comme les messages.'**
+  String videosLimiteesChaqueJour(Object secondes);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'{secondes} s au plus.'**
+  String videoDureeMax(Object secondes);
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Filmer une vidéo'**
+  String get filmerVideo;
+
+  /// Écran : ui/features/conversations/photo_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une vidéo'**
+  String get choisirVideo;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

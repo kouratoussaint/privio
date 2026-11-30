@@ -5037,4 +5037,90 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get journalTechniqueVide => 'Le journal est vide.';
+
+  @override
+  String get video => 'Vidéo';
+
+  @override
+  String get video2 => '🎬 Vidéo';
+
+  @override
+  String get videos => 'Vidéos';
+
+  @override
+  String get lireVideo => 'lire la vidéo';
+
+  @override
+  String get telechargementEnCours => 'Téléchargement en cours…';
+
+  @override
+  String get videoNonTelechargee => 'Vidéo non téléchargée';
+
+  @override
+  String get preparationVideo => 'Préparation de la vidéo';
+
+  @override
+  String get videoNonPreparee => 'Vidéo non préparée';
+
+  @override
+  String get preparationVideoAide =>
+      'La vidéo est allégée sur votre téléphone avant l’envoi, pour économiser vos données.';
+
+  @override
+  String get apercuVideo => 'Aperçu';
+
+  @override
+  String get envoyerVideo => 'Envoyer une vidéo';
+
+  @override
+  String videoInfoEnvoi(Object duree, Object taille) {
+    return '$duree · $taille après allègement';
+  }
+
+  @override
+  String videoCoupee(Object secondes) {
+    return 'Vidéo trop longue : seules les $secondes premières secondes seront envoyées.';
+  }
+
+  @override
+  String get videoIllisible =>
+      'Cette vidéo ne peut pas être lue ou préparée. Essayez-en une autre.';
+
+  @override
+  String get videoQuotaAtteint =>
+      'Vous avez envoyé toutes vos vidéos du jour. Prochaines vidéos demain, dès minuit.';
+
+  @override
+  String get videoTropLongue => 'Cette vidéo est trop longue.';
+
+  @override
+  String vousAvezEnvoyeVosVideos(Object limit) {
+    return 'Vous avez envoyé vos $limit vidéos du jour. Prochaines vidéos demain, dès minuit.';
+  }
+
+  @override
+  String ilVousReste1Video(Object limit) {
+    return 'Il vous reste 1 vidéo aujourd’hui ($limit par jour).';
+  }
+
+  @override
+  String ilVousResteNVideos(Object n, Object limit) {
+    return 'Il vous reste $n vidéos aujourd’hui ($limit par jour).';
+  }
+
+  @override
+  String videosLimiteesChaqueJour(Object secondes) {
+    return 'Vidéos limitées chaque jour, $secondes s au plus. Elles s’effacent comme les messages.';
+  }
+
+  @override
+  String videoDureeMax(Object secondes) {
+    return '$secondes s au plus.';
+  }
+
+  @override
+  String get filmerVideo => 'Filmer une vidéo';
+
+  @override
+  String get choisirVideo => 'Choisir une vidéo';
 }

@@ -12,7 +12,7 @@ select throws_ok($$ insert into private.policies (key, value) values ('message_t
   'P0001', 'POLICY_OUT_OF_BOUNDS', 'impossible d''étendre la durée au-delà de 72 h');
 select throws_ok($$ insert into private.policies (key, value) values ('message_ttl_hours', '"72"') $$,
   'P0001', 'POLICY_TYPE_INVALID', 'type de valeur contrôlé');
-select throws_ok($$ insert into private.policies (key, value) values ('video_upload_enabled', 'true') $$,
+select throws_ok($$ insert into private.policies (key, value) values ('document_upload_enabled', 'true') $$,
   'P0001', 'FEATURE_NOT_IMPLEMENTED', 'fonction non développée non activable');
 select throws_ok($$ insert into private.policies (key, value) values ('quota_timezone', '"Europe/Paris"') $$,
   'P0001', 'POLICY_OUT_OF_BOUNDS', 'fuseau hors liste refusé');

@@ -15,16 +15,16 @@ export class MediaError extends Error {
   }
 }
 
-interface Box {
+export interface Box {
   type: string;
   start: number;
   end: number;
   body: number;
 }
 
-const invalid = () => new MediaError("MEDIA_INVALID");
+export const invalid = () => new MediaError("MEDIA_INVALID");
 
-function readBoxes(v: DataView, from: number, to: number): Box[] {
+export function readBoxes(v: DataView, from: number, to: number): Box[] {
   const out: Box[] = [];
   let p = from;
   while (p < to) {
@@ -52,20 +52,20 @@ function readBoxes(v: DataView, from: number, to: number): Box[] {
   return out;
 }
 
-const children = (v: DataView, b: Box) => readBoxes(v, b.body, b.end);
+export const children = (v: DataView, b: Box) => readBoxes(v, b.body, b.end);
 
-function only(list: Box[], type: string): Box {
+export function only(list: Box[], type: string): Box {
   const found = list.filter((b) => b.type === type);
   if (found.length !== 1) throw invalid();
   return found[0];
 }
 
-function need(v: DataView, b: Box, bytes: number) {
+export function need(v: DataView, b: Box, bytes: number) {
   if (b.body + bytes > b.end) throw invalid();
 }
 
 /** Échelle de temps et durée d'un en-tête mvhd ou mdhd (versions 0 et 1). */
-function timeHeader(v: DataView, b: Box): { timescale: number; duration: number } {
+export function timeHeader(v: DataView, b: Box): { timescale: number; duration: number } {
   need(v, b, 4);
   const version = v.getUint8(b.body);
   if (version === 1) {
@@ -79,7 +79,7 @@ function timeHeader(v: DataView, b: Box): { timescale: number; duration: number 
   return { timescale: v.getUint32(b.body + 12), duration: v.getUint32(b.body + 16) };
 }
 
-const toMs = (units: number, timescale: number) => {
+export const toMs = (units: number, timescale: number) => {
   if (!Number.isFinite(units) || units < 0 || timescale <= 0) throw invalid();
   return (units * 1000) / timescale;
 };

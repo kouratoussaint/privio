@@ -36,10 +36,10 @@ class OutboxItem {
   final String? replyToId;
   final int? ttlSeconds;
 
-  /// « text » ou « voice ».
+  /// « text », « voice », « photo », « video »…
   final String kind;
 
-  /// Vocal : durée mesurée sur le téléphone (affichage ; le serveur mesure à nouveau).
+  /// Vocal, vidéo : durée mesurée sur le téléphone (affichage ; le serveur mesure à nouveau).
   final int? durationMs;
 
   /// Photo : dimensions (affichage en attente d'envoi) ; [body] porte la légende.
@@ -58,9 +58,12 @@ class OutboxItem {
   bool get isVoice => kind == 'voice';
   bool get isPhoto => kind == 'photo';
 
+  /// Lot 7.5 : vidéo ([body] : légende ; aperçu gardé à côté, [LocalCache.thumbKey]).
+  bool get isVideo => kind == 'video';
+
   /// Lot 7.3b : GIF ([body] : son identifiant chez KLIPY ; dimensions pour l'attente).
   bool get isGif => kind == 'gif';
-  bool get hasMedia => isVoice || isPhoto;
+  bool get hasMedia => isVoice || isPhoto || isVideo;
 
   /// Un message jamais parti n'attend pas indéfiniment : 72 h au plus.
   DateTime get staleAt => createdAt.add(const Duration(hours: 72));
@@ -130,6 +133,9 @@ class LocalCache {
 
   static String messageMediaKey(String messageId) => 'msg-$messageId';
   static String outboxMediaKey(String clientId) => 'out-$clientId';
+
+  /// Lot 7.5 : aperçu d'une vidéo, à côté du fichier ([messageMediaKey] ou [outboxMediaKey]).
+  static String thumbKey(String mediaKey) => '$mediaKey-thumb';
 
   /// Photo de profil : la clé suit le chemin (une nouvelle photo = un nouveau chemin).
   static String avatarMediaKey(String avatarPath) {
@@ -209,7 +215,7 @@ class LocalCache {
     final gone = _messages.keys.where((id) => !list.any((c) => c.id == id)).toList();
     for (final id in gone) {
       for (final m in _messages[id]!) {
-        _forgetMedia(messageMediaKey(m.id));
+        _forgetMessageMedia(m.id);
       }
       _messages.remove(id);
     }
@@ -220,7 +226,7 @@ class LocalCache {
     _messages[conversationId] = List.of(list);
     // Vocal ou photo supprimé pour tous : fichier effacé du téléphone aussitôt.
     for (final m in list) {
-      if ((m.isVoice || m.isPhoto) && m.isDeleted) _forgetMedia(messageMediaKey(m.id));
+      if ((m.isVoice || m.isPhoto || m.isVideo) && m.isDeleted) _forgetMessageMedia(m.id);
     }
     return _persist();
   }
@@ -236,7 +242,7 @@ class LocalCache {
     if (gone.isEmpty) return false;
     list.removeWhere((m) => m.sentAt.isBefore(before));
     for (final m in gone) {
-      _forgetMedia(messageMediaKey(m.id));
+      _forgetMessageMedia(m.id);
     }
     await _persist();
     return true;
@@ -245,12 +251,13 @@ class LocalCache {
   /// Message masqué (« supprimer pour moi ») : retiré, son compris.
   Future<void> removeMessage(String conversationId, String messageId) {
     _messages[conversationId]?.removeWhere((m) => m.id == messageId);
-    _forgetMedia(messageMediaKey(messageId));
+    _forgetMessageMedia(messageId);
     return _persist();
   }
 
-  Future<void> addOutbox(OutboxItem item, {List<int>? media}) {
+  Future<void> addOutbox(OutboxItem item, {List<int>? media, List<int>? thumb}) {
     if (media != null) _putMedia(outboxMediaKey(item.clientId), media, item.staleAt);
+    if (thumb != null) _putMedia(thumbKey(outboxMediaKey(item.clientId)), thumb, item.staleAt);
     _outbox = [..._outbox.where((o) => o.clientId != item.clientId), item];
     return _persist();
   }
@@ -259,7 +266,7 @@ class LocalCache {
 
   Future<void> removeOutbox(String clientId) {
     _outbox = _outbox.where((o) => o.clientId != clientId).toList();
-    _forgetMedia(outboxMediaKey(clientId));
+    _forgetOutboxMedia(clientId);
     return _persist();
   }
 
@@ -285,6 +292,17 @@ class LocalCache {
     _writing = _writing.then((_) => _vault.put(key, copy)).catchError((Object _) {});
   }
 
+  /// Fichier d'un message et, pour une vidéo, son aperçu.
+  void _forgetMessageMedia(String messageId) {
+    _forgetMedia(messageMediaKey(messageId));
+    _forgetMedia(thumbKey(messageMediaKey(messageId)));
+  }
+
+  void _forgetOutboxMedia(String clientId) {
+    _forgetMedia(outboxMediaKey(clientId));
+    _forgetMedia(thumbKey(outboxMediaKey(clientId)));
+  }
+
   void _forgetMedia(String key) {
     if (_media.remove(key) == null) return;
     _writing = _writing.then((_) => _vault.delete(key)).catchError((Object _) {});
@@ -308,7 +326,7 @@ class LocalCache {
     final stale = _outbox.where((o) => o.isStale(now)).toList();
     _outbox = _outbox.where((o) => !o.isStale(now)).toList();
     for (final o in stale) {
-      _forgetMedia(outboxMediaKey(o.clientId));
+      _forgetOutboxMedia(o.clientId);
     }
     final expired = [
       for (final e in _media.entries)

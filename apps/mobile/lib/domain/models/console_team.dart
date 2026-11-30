@@ -449,6 +449,7 @@ const kUsageMetrics = <String, String>{
   'messages_text': 'Textes',
   'messages_voice': 'Vocaux',
   'messages_photo': 'Photos',
+  'messages_video': 'Vidéos',
   'messages_gif': 'GIF',
   'messages_sticker': 'Autocollants',
   'messages_poll': 'Sondages',

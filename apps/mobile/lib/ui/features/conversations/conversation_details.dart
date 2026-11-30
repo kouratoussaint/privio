@@ -18,6 +18,7 @@ import '../../../state/profile_providers.dart';
 import '../../core/widgets/avatar.dart';
 import '../../core/widgets/state_views.dart';
 import 'photo_widgets.dart';
+import 'video_widgets.dart';
 import 'voice_widgets.dart';
 import 'chat_motion.dart';
 import '../../../state/feedback_providers.dart';
@@ -203,6 +204,8 @@ class ConversationMediaSection extends ConsumerWidget {
                   dimension: 76,
                   child: m.kind == 'photo'
                       ? MediaThumb(message: m, title: title)
+                      : m.kind == 'video'
+                      ? VideoThumbTile(message: m, title: title)
                       : InkWell(
                           key: Key('fiche.media.voice.${m.id}'),
                           onTap: openAll,
@@ -331,6 +334,22 @@ class ConversationMediaScreen extends ConsumerWidget {
                   children: [
                     for (final m in value)
                       if (m.kind == 'photo') MediaThumb(message: m, title: title),
+                  ],
+                ),
+              ),
+            ],
+            // Lot 7.5 : vidéos.
+            if (value.any((m) => m.kind == 'video')) ...[
+              _header(theme, L.t.videos),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.l),
+                sliver: SliverGrid.count(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: PrivioSpacing.xs,
+                  crossAxisSpacing: PrivioSpacing.xs,
+                  children: [
+                    for (final m in value)
+                      if (m.kind == 'video') VideoThumbTile(message: m, title: title),
                   ],
                 ),
               ),

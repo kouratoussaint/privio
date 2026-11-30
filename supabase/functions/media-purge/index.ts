@@ -17,6 +17,21 @@ import {
   SUPABASE_URL,
 } from "../_shared/supabase.ts";
 
+/** Morceaux d'envoi restés en place (envoi abandonné) : 32 au plus par vidéo. */
+async function removeVideoParts(paths: string[]): Promise<boolean> {
+  const names = paths.flatMap((p) => Array.from({ length: 32 }, (_, i) => `${p}/${i}`));
+  for (let i = 0; i < names.length; i += 800) {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/video-parts`, {
+      method: "DELETE",
+      headers: { ...serviceHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ prefixes: names.slice(i, i + 800) }),
+    });
+    await res.body?.cancel();
+    if (!res.ok) return false;
+  }
+  return true;
+}
+
 interface Claimed {
   bucket: string;
   path: string;
@@ -40,12 +55,17 @@ Deno.serve(async (req) => {
       for (const c of batch) byBucket.set(c.bucket, [...(byBucket.get(c.bucket) ?? []), c.path]);
       for (const [bucket, paths] of byBucket) {
         // Un objet déjà absent n'est pas une erreur : l'effacement est idempotent.
+        // Lot 7.5 : une vidéo part avec son aperçu (« .jpg ») et ses morceaux d'envoi.
+        const names = bucket === "videos" ? [...paths, ...paths.map((p) => `${p}.jpg`)] : paths;
         const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}`, {
           method: "DELETE",
           headers: { ...serviceHeaders(), "Content-Type": "application/json" },
-          body: JSON.stringify({ prefixes: paths }),
+          body: JSON.stringify({ prefixes: names }),
         });
         await res.body?.cancel();
+        if (res.ok && bucket === "videos" && !await removeVideoParts(paths)) {
+          return json(502, { error: "STORAGE_UNAVAILABLE", removed });
+        }
         if (!res.ok) {
           // Les fichiers restent réservés 5 minutes, puis repartent dans un lot.
           return json(502, { error: "STORAGE_UNAVAILABLE", removed });

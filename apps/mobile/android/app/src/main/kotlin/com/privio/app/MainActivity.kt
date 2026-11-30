@@ -42,6 +42,8 @@ import io.flutter.plugin.common.MethodChannel
  * Lot 5.6 : canal « privio/device » — modèle du téléphone et version d'Android.
  *
  * Lot 9.3 : « callAudio » — pendant un appel, touches de volume sur le flux d'appel.
+ *
+ * Lot 7.5 : canal « privio/video » (VideoChannel) — préparation des vidéos avant envoi.
  */
 class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,6 +89,8 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         // Lot 5.6 : modèle et version d'Android, pour l'assistance (console).
+        // Lot 7.5 : préparation des vidéos (recompression, aperçu).
+        VideoChannel(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "privio/device")
             .setMethodCallHandler { call, result ->
                 if (call.method == "info") {

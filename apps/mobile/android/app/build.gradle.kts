@@ -69,4 +69,9 @@ flutter {
 dependencies {
     // Thèmes AppCompat : exigés par l'empreinte digitale (local_auth) sur Android 7 et 8.
     implementation("androidx.appcompat:appcompat:1.7.1")
+    // Lot 7.5 : recompression des vidéos avant envoi (Media3 Transformer, Google). Même
+    // version que le lecteur (video_player_android) : une seule famille Media3 dans l'APK.
+    implementation("androidx.media3:media3-transformer:1.9.2")
+    implementation("androidx.media3:media3-effect:1.9.2")
+    implementation("androidx.media3:media3-common:1.9.2")
 }

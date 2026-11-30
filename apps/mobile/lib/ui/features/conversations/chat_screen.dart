@@ -32,6 +32,7 @@ import '../../../data/services/photo_picker.dart' show PhotoSource;
 import '../../core/widgets/ttl_picker.dart';
 import '../groups/mentions.dart';
 import 'photo_widgets.dart';
+import 'video_widgets.dart';
 import 'report_sheet.dart';
 import 'voice_widgets.dart';
 import 'conversation_details.dart';
@@ -675,16 +676,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// métadonnée), aperçu avec légende et compteur, puis envoi.
   Future<void> _pickPhoto() async {
     FocusScope.of(context).unfocus();
+    final features = ref.read(appFeaturesProvider);
+    final rules = ref.read(messagingRulesProvider).value ?? const MessagingRules();
     PhotoQuota? quota;
+    PhotoQuota? videoQuota;
     try {
       // Toujours relu : le compteur affiché dans la saisie peut dater (autre appareil).
-      quota = await ref.refresh(photoQuotaProvider.future);
+      quota = features.photo ? await ref.refresh(photoQuotaProvider.future) : null;
     } on Object {
       quota = null; // hors connexion : le serveur tranchera à l'envoi
     }
+    try {
+      videoQuota = features.videoSend ? await ref.refresh(videoQuotaProvider.future) : null;
+    } on Object {
+      videoQuota = null;
+    }
     if (!mounted) return;
-    final source = await showPhotoSourceSheet(context, quota: quota);
-    if (source == null || !mounted) return;
+    final choice = await showMediaSourceSheet(
+      context,
+      quota: quota,
+      photos: features.photo,
+      videos: features.videoSend,
+      videoQuota: videoQuota,
+      videoMaxSeconds: rules.videoMaxSeconds,
+    );
+    if (choice == null || !mounted) return;
+    if (choice == MediaChoice.videoCamera || choice == MediaChoice.videoGallery) {
+      return _pickVideo(
+        choice == MediaChoice.videoCamera ? PhotoSource.camera : PhotoSource.gallery,
+        videoQuota,
+        rules,
+      );
+    }
+    final source = choice == MediaChoice.photoCamera ? PhotoSource.camera : PhotoSource.gallery;
     try {
       final picker = ref.read(photoPickerProvider);
       final lock = ref.read(appLockProvider.notifier);
@@ -731,6 +755,62 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted && _preparingPhoto) setState(() => _preparingPhoto = false);
       if (mounted) ref.invalidate(photoQuotaProvider);
     }
+  }
+
+  /// Lot 7.5 : choisir (filmer ou galerie), recompresser sur le téléphone (avec
+  /// avancement), aperçu avec légende, puis envoi.
+  Future<void> _pickVideo(PhotoSource source, PhotoQuota? quota, MessagingRules rules) async {
+    final videos = ref.read(videoServiceProvider);
+    final lock = ref.read(appLockProvider.notifier);
+    try {
+      final path = await lock.runExternal(
+        () => videos.pick(source, maxSeconds: rules.videoMaxSeconds),
+      );
+      if (path == null || !mounted) return;
+      final video = await showVideoPreparation(
+        context,
+        service: videos,
+        path: path,
+        maxSeconds: rules.videoMaxSeconds,
+        maxBytes: rules.videoMaxBytes,
+      );
+      if (video == null || !mounted) return;
+      final caption = await Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (_) => VideoComposeScreen(video: video, quota: quota),
+        ),
+      );
+      if (caption == null || !mounted) return;
+      final replyTo = _replyTo;
+      final ttl = _nextTtl;
+      setState(() {
+        _replyTo = null;
+        _nextTtl = null;
+      });
+      ref.read(feedbackProvider).sound(PrivioSound.sent);
+      await _chat.sendVideo(video, caption: caption, replyToId: replyTo?.id, ttlSeconds: ttl);
+    } on Object catch (e) {
+      if (mounted) _toast(toAppFailure(e).message);
+    } finally {
+      if (mounted) ref.invalidate(videoQuotaProvider);
+    }
+  }
+
+  void _openVideo(ChatMessage m, String? peerName) {
+    final me = ref.read(currentUserIdProvider);
+    final cache = ref.read(localCacheProvider);
+    final video = PhotoRef.message(m);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VideoPlayerScreen(
+          load: () => readVideo(cache, video),
+          playKey: video.key,
+          title: m.senderId == me ? L.t.vous : (m.senderName ?? peerName ?? L.t.video),
+          caption: m.body,
+          sentAt: m.sentAt,
+        ),
+      ),
+    );
   }
 
   /// Lot 7.3b : ouvrir une photo / un vocal en vue unique, puis le refermer pour de bon.
@@ -1838,6 +1918,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           },
                           onVoiceError: (f) => _toast(f.message),
                           onOpenPhoto: (m, bytes) => _openPhoto(m, bytes, summary?.title),
+                          onOpenVideo: (m) => _openVideo(m, summary?.title),
                           onOpenViewOnce: (m) => unawaited(_openViewOnce(m, summary?.title)),
                           onShowReactions: (m) => unawaited(
                             showReactionsSheet(
@@ -1923,6 +2004,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         formatVoiceDuration(Duration(milliseconds: durationMs ?? 0)),
                       ),
                       ChatMessage(isPhoto: true, :final body) => quoteLabel('photo', body)!,
+                      ChatMessage(isVideo: true, :final body) => quoteLabel('video', body)!,
                       ChatMessage(isGif: true) => 'GIF',
                       ChatMessage(isSticker: true, :final body) => quoteLabel('sticker', body)!,
                       final m => m.body ?? '',
@@ -1979,7 +2061,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         _editing != null ||
                             voice is VoiceRecording ||
                             _preparingPhoto ||
-                            !features.photo
+                            !(features.photo || features.videoSend)
                         ? null
                         : _pickPhoto,
                     busy: _preparingPhoto,
@@ -2045,7 +2127,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 }
 
-/// Citation d'un message : texte, « Message vocal » ou « 📷 Photo » (avec sa légende).
+/// Citation d'un message : texte, « Message vocal », « 📷 Photo » ou « 🎬 Vidéo » (avec sa
+/// légende).
 String? quoteLabel(String? kind, String? preview) => switch (kind) {
   'voice' => L.t.messageVocal,
   'sticker' =>
@@ -2053,6 +2136,8 @@ String? quoteLabel(String? kind, String? preview) => switch (kind) {
         ? L.t.stickerNoLabel
         : L.t.stickerWithLabel(stickerOf(preview)!.label),
   'photo' => preview == null || preview.isEmpty ? L.t.photo2 : '📷 $preview',
+  // Lot 7.5 : vidéo (avec sa légende).
+  'video' => preview == null || preview.isEmpty ? L.t.video2 : '🎬 $preview',
   'gif' => 'GIF',
   _ => preview,
 };
@@ -2093,6 +2178,7 @@ class _MessageList extends StatelessWidget {
     required this.onTtlTap,
     required this.onVoiceError,
     required this.onOpenPhoto,
+    required this.onOpenVideo,
     this.searching = false,
     this.offline = false,
     this.isGroup = false,
@@ -2151,6 +2237,9 @@ class _MessageList extends StatelessWidget {
   final String? highlightedId;
   final void Function(AppFailure failure) onVoiceError;
   final void Function(ChatMessage message, Uint8List bytes) onOpenPhoto;
+
+  /// Lot 7.5 : lecture d'une vidéo présente sur le téléphone.
+  final void Function(ChatMessage message) onOpenVideo;
   final bool searching;
   final bool offline;
 
@@ -2309,6 +2398,18 @@ class _MessageList extends StatelessWidget {
                 caption: m.body,
                 onOpen: (bytes) => onOpenPhoto(m, bytes),
               )
+            : m.hasViewableVideo
+            ? VideoMessageContent(
+                video: PhotoRef.message(m),
+                outgoing: outgoing,
+                durationMs: m.durationMs,
+                sizeBytes: m.bytes,
+                width: m.width,
+                height: m.height,
+                caption: m.body,
+                onPlay: ghost == null ? () => onOpenVideo(m) : null,
+                onError: onVoiceError,
+              )
             : null,
         italic: m.isDeleted,
         quote: m.isDeleted ? null : quoteLabel(m.replyKind, m.replyPreview),
@@ -2442,6 +2543,16 @@ class _MessageList extends StatelessWidget {
                     width: pm.width,
                     height: pm.height,
                     outgoing: true,
+                    caption: pm.body,
+                  )
+                : pm.isVideo
+                ? VideoMessageContent(
+                    video: PhotoRef.pending(pm.clientId),
+                    outgoing: true,
+                    pendingId: pm.failed ? null : pm.clientId,
+                    durationMs: pm.durationMs,
+                    width: pm.width,
+                    height: pm.height,
                     caption: pm.body,
                   )
                 : null,

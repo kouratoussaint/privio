@@ -10,7 +10,6 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/media/photo_processing.dart';
 import '../../../core/theme/privio_palette.dart';
 import '../../../core/theme/privio_tokens.dart';
-import '../../../data/services/photo_picker.dart';
 import '../../../domain/models/messaging.dart';
 import '../../../state/data_providers.dart';
 import '../../../state/messaging_providers.dart';
@@ -269,63 +268,118 @@ class PhotoViewerScreen extends StatelessWidget {
 }
 
 /// Feuille de choix : appareil photo ou galerie, avec le compteur du jour (PHOTO-005).
-Future<PhotoSource?> showPhotoSourceSheet(BuildContext context, {PhotoQuota? quota}) {
-  final none = quota != null && quota.remaining == 0;
-  return showModalBottomSheet<PhotoSource>(
+/// Ce que la personne veut envoyer depuis le bouton photo (lot 7.5 : photo ou vidéo).
+enum MediaChoice { photoCamera, photoGallery, videoCamera, videoGallery }
+
+/// Choix d'une photo (appareil ou galerie) et, si les vidéos sont activées (lot 7.5), d'une
+/// vidéo (filmer ou galerie), avec le compteur du jour de chacune.
+Future<MediaChoice?> showMediaSourceSheet(
+  BuildContext context, {
+  PhotoQuota? quota,
+  bool photos = true,
+  bool videos = false,
+  PhotoQuota? videoQuota,
+  int videoMaxSeconds = 60,
+}) {
+  final noPhoto = !photos || (quota != null && quota.remaining == 0);
+  final noVideo = videoQuota != null && videoQuota.remaining == 0;
+  return showModalBottomSheet<MediaChoice>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (ctx) {
       final theme = Theme.of(ctx);
       final p = PrivioPalette.of(ctx);
-      return SafeArea(
+      Widget heading(String title, String help, Key key, bool none) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          PrivioSpacing.xl,
+          PrivioSpacing.xs,
+          PrivioSpacing.xl,
+          PrivioSpacing.xs,
+        ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PrivioSpacing.xl,
-                0,
-                PrivioSpacing.xl,
-                PrivioSpacing.s,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(L.t.envoyerPhoto, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: PrivioSpacing.xs),
-                  Text(
-                    quota == null ? L.t.photosLimiteesChaqueJourElles : photoQuotaText(quota),
-                    key: const Key('photo.quota'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: none ? theme.colorScheme.error : null,
-                    ),
-                  ),
-                ],
+            Text(title, style: theme.textTheme.titleMedium),
+            const SizedBox(height: PrivioSpacing.xs),
+            Text(
+              help,
+              key: key,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: none ? theme.colorScheme.error : null,
               ),
             ),
-            ListTile(
-              key: const Key('photo.camera'),
-              enabled: !none,
-              leading: Icon(Icons.photo_camera_outlined, color: p.accentText),
-              title: Text(L.t.prendrePhoto),
-              onTap: () => Navigator.pop(ctx, PhotoSource.camera),
-            ),
-            ListTile(
-              key: const Key('photo.gallery'),
-              enabled: !none,
-              leading: Icon(Icons.photo_library_outlined, color: p.accentText),
-              title: Text(L.t.choisirDansGalerie),
-              onTap: () => Navigator.pop(ctx, PhotoSource.gallery),
-            ),
-            const SizedBox(height: PrivioSpacing.s),
           ],
+        ),
+      );
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (photos) ...[
+                heading(
+                  L.t.envoyerPhoto,
+                  quota == null ? L.t.photosLimiteesChaqueJourElles : photoQuotaText(quota),
+                  const Key('photo.quota'),
+                  noPhoto,
+                ),
+                ListTile(
+                  key: const Key('photo.camera'),
+                  enabled: !noPhoto,
+                  leading: Icon(Icons.photo_camera_outlined, color: p.accentText),
+                  title: Text(L.t.prendrePhoto),
+                  onTap: () => Navigator.pop(ctx, MediaChoice.photoCamera),
+                ),
+                ListTile(
+                  key: const Key('photo.gallery'),
+                  enabled: !noPhoto,
+                  leading: Icon(Icons.photo_library_outlined, color: p.accentText),
+                  title: Text(L.t.choisirDansGalerie),
+                  onTap: () => Navigator.pop(ctx, MediaChoice.photoGallery),
+                ),
+              ],
+              if (videos) ...[
+                if (photos) const Divider(height: PrivioSpacing.l),
+                heading(
+                  L.t.envoyerVideo,
+                  videoQuota == null
+                      ? L.t.videosLimiteesChaqueJour(videoMaxSeconds)
+                      : '${videoQuotaSheetText(videoQuota)} ${L.t.videoDureeMax(videoMaxSeconds)}',
+                  const Key('video.quota'),
+                  noVideo,
+                ),
+                ListTile(
+                  key: const Key('video.camera'),
+                  enabled: !noVideo,
+                  leading: Icon(Icons.videocam_outlined, color: p.accentText),
+                  title: Text(L.t.filmerVideo),
+                  onTap: () => Navigator.pop(ctx, MediaChoice.videoCamera),
+                ),
+                ListTile(
+                  key: const Key('video.gallery'),
+                  enabled: !noVideo,
+                  leading: Icon(Icons.video_library_outlined, color: p.accentText),
+                  title: Text(L.t.choisirVideo),
+                  onTap: () => Navigator.pop(ctx, MediaChoice.videoGallery),
+                ),
+              ],
+              const SizedBox(height: PrivioSpacing.s),
+            ],
+          ),
         ),
       );
     },
   );
 }
+
+/// Compteur de vidéos (sans le rappel de la durée).
+String videoQuotaSheetText(PhotoQuota q) => switch (q.remaining) {
+  0 => L.t.vousAvezEnvoyeVosVideos(q.limit),
+  1 => L.t.ilVousReste1Video(q.limit),
+  final n => L.t.ilVousResteNVideos(n, q.limit),
+};
 
 /// Écran 13 — aperçu avant envoi, légende facultative, compteur. Renvoie la légende
 /// (éventuellement vide) si la personne envoie, null si elle renonce.

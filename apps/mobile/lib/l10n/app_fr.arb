@@ -6806,5 +6806,138 @@
   "journalTechniqueContenu": "Versions de Privio et d’Android, erreurs de l’application. Aucun message, aucun nom, aucun numéro.",
   "voirJournalTechnique": "Voir",
   "journalTechnique": "Journal technique",
-  "journalTechniqueVide": "Le journal est vide."
+  "journalTechniqueVide": "Le journal est vide.",
+  "video": "Vidéo",
+  "@video": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "video2": "🎬 Vidéo",
+  "@video2": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "videos": "Vidéos",
+  "@videos": {
+    "description": "Écran : ui/features/settings/storage_screen.dart"
+  },
+  "lireVideo": "lire la vidéo",
+  "@lireVideo": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "telechargementEnCours": "Téléchargement en cours…",
+  "@telechargementEnCours": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "videoNonTelechargee": "Vidéo non téléchargée",
+  "@videoNonTelechargee": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "preparationVideo": "Préparation de la vidéo",
+  "@preparationVideo": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "videoNonPreparee": "Vidéo non préparée",
+  "@videoNonPreparee": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "preparationVideoAide": "La vidéo est allégée sur votre téléphone avant l’envoi, pour économiser vos données.",
+  "@preparationVideoAide": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "apercuVideo": "Aperçu",
+  "@apercuVideo": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "envoyerVideo": "Envoyer une vidéo",
+  "@envoyerVideo": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "videoInfoEnvoi": "{duree} · {taille} après allègement",
+  "@videoInfoEnvoi": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart",
+    "placeholders": {
+      "duree": {
+        "type": "Object"
+      },
+      "taille": {
+        "type": "Object"
+      }
+    }
+  },
+  "videoCoupee": "Vidéo trop longue : seules les {secondes} premières secondes seront envoyées.",
+  "@videoCoupee": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart",
+    "placeholders": {
+      "secondes": {
+        "type": "Object"
+      }
+    }
+  },
+  "videoIllisible": "Cette vidéo ne peut pas être lue ou préparée. Essayez-en une autre.",
+  "@videoIllisible": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "videoQuotaAtteint": "Vous avez envoyé toutes vos vidéos du jour. Prochaines vidéos demain, dès minuit.",
+  "@videoQuotaAtteint": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "videoTropLongue": "Cette vidéo est trop longue.",
+  "@videoTropLongue": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "vousAvezEnvoyeVosVideos": "Vous avez envoyé vos {limit} vidéos du jour. Prochaines vidéos demain, dès minuit.",
+  "@vousAvezEnvoyeVosVideos": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "ilVousReste1Video": "Il vous reste 1 vidéo aujourd’hui ({limit} par jour).",
+  "@ilVousReste1Video": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "ilVousResteNVideos": "Il vous reste {n} vidéos aujourd’hui ({limit} par jour).",
+  "@ilVousResteNVideos": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "videosLimiteesChaqueJour": "Vidéos limitées chaque jour, {secondes} s au plus. Elles s’effacent comme les messages.",
+  "@videosLimiteesChaqueJour": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "secondes": {
+        "type": "Object"
+      }
+    }
+  },
+  "videoDureeMax": "{secondes} s au plus.",
+  "@videoDureeMax": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart",
+    "placeholders": {
+      "secondes": {
+        "type": "Object"
+      }
+    }
+  },
+  "filmerVideo": "Filmer une vidéo",
+  "@filmerVideo": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart"
+  },
+  "choisirVideo": "Choisir une vidéo",
+  "@choisirVideo": {
+    "description": "Écran : ui/features/conversations/photo_widgets.dart"
+  }
 }

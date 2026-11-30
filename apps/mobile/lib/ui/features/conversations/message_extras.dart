@@ -20,6 +20,7 @@ import '../../core/widgets/avatar.dart';
 String messageRefPreview(MessageRef r) => switch (r.kind) {
   'voice' => L.t.messageVocal2,
   'photo' => r.body == null || r.body!.isEmpty ? L.t.photo2 : '📷 ${r.body}',
+  'video' => r.body == null || r.body!.isEmpty ? L.t.video2 : '🎬 ${r.body}',
   _ => r.body ?? '',
 };
 

@@ -12,6 +12,7 @@ import '../data/services/audio/voice_recorder.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/permission_gateway.dart';
 import '../data/services/photo_picker.dart';
+import '../data/services/video_service.dart';
 import '../data/storage/local_cache.dart';
 import '../data/storage/local_flags.dart';
 import '../data/storage/local_store.dart';
@@ -63,6 +64,11 @@ final audioEngineProvider = Provider<AudioEngine>(
 /// Appareil photo et sélecteur de photos du système.
 final photoPickerProvider = Provider<PhotoPicker>(
   (ref) => throw UnimplementedError('photoPickerProvider doit être surchargé'),
+);
+
+/// Lot 7.5 : vidéos — choix, recompression, copie de lecture.
+final videoServiceProvider = Provider<VideoService>(
+  (ref) => throw UnimplementedError('videoServiceProvider doit être surchargé'),
 );
 
 /// Préparation d'une photo (rotation, taille, JPEG sans métadonnées), hors du fil de

@@ -76,6 +76,27 @@ abstract interface class MessagingApi {
   /// Photo d'un message (stockage privé, avec le jeton ; refusée après expiration).
   Future<Uint8List> downloadPhoto(String mediaPath);
 
+  /// Lot 7.5 : vidéo envoyée par morceaux d'1 Mio à video-send (un morceau perdu se renvoie
+  /// seul), qui DÉBITE le quota du jour, vérifie la vidéo et en retire les métadonnées
+  /// avant de la publier avec son aperçu. Idempotent par [clientMsgId]. [onProgress] : 0 à 1.
+  Future<ChatMessage> sendVideo({
+    required String conversationId,
+    required String clientMsgId,
+    required Uint8List video,
+    required Uint8List thumbnail,
+    String? caption,
+    String? replyToId,
+    int? ttlSeconds,
+    void Function(double progress)? onProgress,
+  });
+
+  /// Vidéo d'un message et son aperçu (stockage privé, avec le jeton).
+  Future<Uint8List> downloadVideo(String mediaPath);
+  Future<Uint8List> downloadVideoThumb(String mediaPath);
+
+  /// Compteur de vidéos du jour.
+  Future<PhotoQuota> getVideoQuota();
+
   // Lot 7.3b : vue unique, GIF, aperçus des liens.
   /// Ouvre une photo ou un vocal en vue unique (lisible 2 minutes, jusqu'à la fermeture).
   Future<void> openViewOnce(String messageId);
@@ -529,6 +550,109 @@ class SupabaseMessagingApi implements MessagingApi {
   @override
   Future<Uint8List> downloadPhoto(String mediaPath) =>
       _guard(() => _client.storage.from('photos').download(mediaPath));
+
+  /// Taille d'un morceau de vidéo (celle qu'accepte video-send).
+  static const videoPartBytes = 1048576;
+
+  @override
+  Future<ChatMessage> sendVideo({
+    required String conversationId,
+    required String clientMsgId,
+    required Uint8List video,
+    required Uint8List thumbnail,
+    String? caption,
+    String? replyToId,
+    int? ttlSeconds,
+    void Function(double progress)? onProgress,
+  }) => _guard(() async {
+    Future<Map<String, dynamic>> call(
+      String step,
+      Map<String, String> query, {
+      Uint8List? body,
+    }) async {
+      final res = await _client.functions.invoke(
+        'video-send',
+        body: body ?? Uint8List(0),
+        headers: const {'Content-Type': 'application/octet-stream'},
+        queryParameters: {'step': step, 'client_msg_id': clientMsgId, ...query},
+      );
+      return Map<String, dynamic>.from(res.data as Map);
+    }
+
+    final start = await call('start', {
+      'conversation_id': conversationId,
+      'bytes': '${video.length}',
+    });
+    Map<String, dynamic> row;
+    if (start['state'] == 'sent') {
+      row = Map<String, dynamic>.from(start['message'] as Map);
+    } else {
+      final parts = (video.length + videoPartBytes - 1) ~/ videoPartBytes;
+      Future<void> send(int i) => call(
+        'part',
+        {'index': '$i'},
+        body: Uint8List.sublistView(
+          video,
+          i * videoPartBytes,
+          (i + 1) * videoPartBytes > video.length ? video.length : (i + 1) * videoPartBytes,
+        ),
+      );
+      for (var i = 0; i < parts; i++) {
+        await send(i);
+        onProgress?.call((i + 1) / (parts + 1));
+      }
+      final finish = {
+        'conversation_id': conversationId,
+        'parts': '$parts',
+        if (caption != null && caption.trim().isNotEmpty) 'caption': caption.trim(),
+        'reply_to_id': ?replyToId,
+        if (ttlSeconds != null) 'ttl_seconds': '$ttlSeconds',
+      };
+      try {
+        row = await call('finish', finish, body: thumbnail);
+      } on FunctionException catch (e) {
+        final details = e.details;
+        if (details is! Map || details['error'] != 'MEDIA_INCOMPLETE') rethrow;
+        // Un morceau s'est perdu en route : on ne renvoie que ceux qui manquent.
+        for (final i in details['missing'] as List<dynamic>? ?? const []) {
+          await send((i as num).toInt());
+        }
+        row = await call('finish', finish, body: thumbnail);
+      }
+    }
+    onProgress?.call(1);
+    final sentAt = DateTime.parse(row['sent_at'] as String);
+    return ChatMessage(
+      id: row['id'] as String,
+      kind: 'video',
+      senderId: _client.auth.currentUser?.id,
+      body: row['body'] as String?,
+      replyToId: replyToId,
+      sentAt: sentAt,
+      expiresAt: DateTime.parse(row['expires_at'] as String),
+      updatedAt: sentAt,
+      mediaPath: row['media_path'] as String?,
+      durationMs: (row['media_duration_ms'] as num?)?.toInt(),
+      width: (row['media_width'] as num?)?.toInt(),
+      height: (row['media_height'] as num?)?.toInt(),
+      bytes: (row['media_bytes'] as num?)?.toInt(),
+    );
+  });
+
+  @override
+  Future<Uint8List> downloadVideo(String mediaPath) =>
+      _guard(() => _client.storage.from('videos').download(mediaPath));
+
+  @override
+  Future<Uint8List> downloadVideoThumb(String mediaPath) =>
+      _guard(() => _client.storage.from('videos').download('$mediaPath.jpg'));
+
+  @override
+  Future<PhotoQuota> getVideoQuota() => _guard(
+    () async => PhotoQuota.fromJson(
+      Map<String, dynamic>.from(await _client.rpc<dynamic>('get_video_quota') as Map),
+    ),
+  );
 
   @override
   Future<void> openViewOnce(String messageId) =>

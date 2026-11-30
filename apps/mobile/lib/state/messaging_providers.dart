@@ -14,6 +14,7 @@ import '../core/util/ids.dart';
 import '../core/util/time_format.dart';
 import '../data/services/messaging_api.dart';
 import '../data/services/realtime_service.dart';
+import '../data/services/video_service.dart';
 import '../data/storage/local_cache.dart';
 import '../core/media/photo_processing.dart';
 import '../domain/models/messaging.dart';
@@ -149,9 +150,9 @@ class OutboxController extends Notifier<List<OutboxItem>> {
     }
   }
 
-  Future<void> enqueue(OutboxItem item, {List<int>? media}) async {
+  Future<void> enqueue(OutboxItem item, {List<int>? media, List<int>? thumb}) async {
     await _cache.ensureLoaded();
-    await _cache.addOutbox(item, media: media);
+    await _cache.addOutbox(item, media: media, thumb: thumb);
     state = _cache.outbox;
     _schedule();
   }
@@ -177,7 +178,9 @@ class OutboxController extends Notifier<List<OutboxItem>> {
           _schedule();
           throw const AppFailure(FailureCode.mediaNotFound);
         }
-        sent = item.isVoice
+        sent = item.isVideo
+            ? await _sendVideo(api, item, media)
+            : item.isVoice
             ? await api.sendVoice(
                 conversationId: item.conversationId,
                 clientMsgId: item.clientId,
@@ -202,13 +205,28 @@ class OutboxController extends Notifier<List<OutboxItem>> {
         countData(
           ref,
           sent: media.length,
-          kind: item.isVoice ? 'voice' : 'photo',
-          saved: !eco ? 0 : (item.isVoice ? media.length : (media.length * 1.5).round()),
+          kind: item.isVideo ? 'video' : (item.isVoice ? 'voice' : 'photo'),
+          saved: !eco || item.isVideo
+              ? 0
+              : (item.isVoice ? media.length : (media.length * 1.5).round()),
         );
         // L'expéditeur revoit / réécoute son envoi sans le retélécharger (sauf vue unique :
         // personne ne le revoit, pas même l'expéditeur).
         if (!item.viewOnce) {
           await _cache.putMedia(LocalCache.messageMediaKey(sent.id), media, sent.expiresAt);
+        }
+        if (item.isVideo) {
+          final thumb = await _cache.readMedia(
+            LocalCache.thumbKey(LocalCache.outboxMediaKey(item.clientId)),
+          );
+          if (thumb != null) {
+            await _cache.putMedia(
+              LocalCache.thumbKey(LocalCache.messageMediaKey(sent.id)),
+              thumb,
+              sent.expiresAt,
+            );
+          }
+          ref.invalidate(videoQuotaProvider);
         }
         if (item.isPhoto) ref.invalidate(photoQuotaProvider);
       } else if (item.isGif) {
@@ -256,6 +274,29 @@ class OutboxController extends Notifier<List<OutboxItem>> {
       state = _cache.outbox;
       _schedule();
       throw toAppFailure(e);
+    }
+  }
+
+  /// Lot 7.5 : vidéo et son aperçu ; avancement affiché dans la bulle en attente.
+  Future<ChatMessage> _sendVideo(MessagingApi api, OutboxItem item, Uint8List media) async {
+    final thumb = await _cache.readMedia(
+      LocalCache.thumbKey(LocalCache.outboxMediaKey(item.clientId)),
+    );
+    if (thumb == null) throw const AppFailure(FailureCode.mediaNotFound);
+    final progress = ref.read(videoUploadProgressProvider.notifier);
+    try {
+      return await api.sendVideo(
+        conversationId: item.conversationId,
+        clientMsgId: item.clientId,
+        video: media,
+        thumbnail: thumb,
+        caption: item.body.isEmpty ? null : item.body,
+        replyToId: item.replyToId,
+        ttlSeconds: item.ttlSeconds,
+        onProgress: (p) => progress.set(item.clientId, p),
+      );
+    } finally {
+      progress.clear(item.clientId);
     }
   }
 
@@ -550,6 +591,7 @@ class PendingMessage {
 
   bool get isVoice => kind == 'voice';
   bool get isPhoto => kind == 'photo';
+  bool get isVideo => kind == 'video';
   bool get isSticker => kind == 'sticker';
   bool get isGif => kind == 'gif';
 
@@ -934,6 +976,33 @@ class ChatController extends AsyncNotifier<ChatState> {
     await _showSent(sent, item.replyToId);
   }
 
+  /// Lot 7.5 : vidéo (légende facultative) ; même parcours que les photos, aperçu gardé
+  /// à côté pour la bulle en attente.
+  Future<void> sendVideo(
+    PreparedVideo video, {
+    String? caption,
+    String? replyToId,
+    int? ttlSeconds,
+  }) async {
+    final item = OutboxItem(
+      clientId: uuidV4(),
+      conversationId: conversationId,
+      body: caption?.trim() ?? '',
+      createdAt: DateTime.now(),
+      replyToId: replyToId,
+      ttlSeconds: ttlSeconds,
+      kind: 'video',
+      durationMs: video.durationMs,
+      width: video.width,
+      height: video.height,
+    );
+    final outbox = ref.read(outboxProvider.notifier);
+    await outbox.enqueue(item, media: video.bytes, thumb: video.thumbnail);
+    final sent = await outbox.sendOne(item);
+    if (sent == null) return;
+    await _showSent(sent, item.replyToId);
+  }
+
   /// Affiche aussitôt le message accepté par le serveur (la réponse montre déjà sa
   /// citation ; le serveur la renverra ensuite).
   Future<void> _showSent(ChatMessage sent, String? replyToId) async {
@@ -962,6 +1031,7 @@ class ChatController extends AsyncNotifier<ChatState> {
             width: sent.width,
             height: sent.height,
             waveform: sent.waveform,
+            bytes: sent.bytes,
           );
     final messages = [...now.messages.where((m) => m.id != sent.id), shown];
     state = AsyncData(now.copyWith(messages: messages));
@@ -1042,6 +1112,8 @@ class MessagingRules {
     this.minTtlSeconds = 300,
     this.maxTtlSeconds = 72 * 3600,
     this.voiceMax = const Duration(seconds: 30),
+    this.videoMaxSeconds = 60,
+    this.videoMaxBytes = 16777216,
     this.features = const AppFeatures(),
     this.minBuild = 0,
     this.recommendedBuild = 0,
@@ -1059,6 +1131,10 @@ class MessagingRules {
 
   /// Durée maximale d'un vocal (le serveur la mesure et refuse au-delà).
   final Duration voiceMax;
+
+  /// Lot 7.5 : vidéos — durée (au-delà, seul le début part) et taille après compression.
+  final int videoMaxSeconds;
+  final int videoMaxBytes;
   final Duration editWindow;
   final Duration deleteForAllWindow;
   final int minTtlSeconds;
@@ -1076,6 +1152,8 @@ class MessagingRules {
     minTtlSeconds: ((v['message_ttl_min_minutes'] as num?)?.toInt() ?? 5) * 60,
     maxTtlSeconds: ((v['message_ttl_hours'] as num?)?.toInt() ?? 72) * 3600,
     voiceMax: Duration(seconds: (v['voice_max_seconds'] as num?)?.toInt() ?? 30),
+    videoMaxSeconds: (v['video_max_seconds'] as num?)?.toInt() ?? 60,
+    videoMaxBytes: (v['video_max_bytes'] as num?)?.toInt() ?? 16777216,
     features: AppFeatures.fromPolicies(v),
     minBuild: (v['app_min_build'] as num?)?.toInt() ?? 0,
     recommendedBuild: (v['app_recommended_build'] as num?)?.toInt() ?? 0,
@@ -1096,6 +1174,7 @@ class AppFeatures {
     this.callsVideo = true,
     this.voice = true,
     this.photo = true,
+    this.videoSend = true,
     this.gif = true,
     this.groupCreate = true,
     this.groupInviteLinks = true,
@@ -1106,6 +1185,9 @@ class AppFeatures {
   final bool callsVideo;
   final bool voice;
   final bool photo;
+
+  /// Lot 7.5 : envoi de vidéos (« Vidéos » dans la console).
+  final bool videoSend;
   final bool gif;
   final bool groupCreate;
   final bool groupInviteLinks;
@@ -1123,6 +1205,7 @@ class AppFeatures {
       callsVideo: on('calls_video_enabled'),
       voice: on('voice_enabled'),
       photo: on('photo_enabled'),
+      videoSend: on('video_upload_enabled'),
       gif: on('gif_enabled'),
       groupCreate: on('group_create_enabled'),
       groupInviteLinks: on('group_invite_links_enabled'),
@@ -1269,6 +1352,101 @@ final avatarBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>
   await cache.putMedia(key, bytes, DateTime.now().add(const Duration(days: 7)));
   return bytes;
 });
+
+// ------------------------------------------------------------------------
+// Vidéos (lot 7.5) : compteur, aperçu, fichier, avancement de l'envoi
+// ------------------------------------------------------------------------
+/// Vidéos restantes aujourd'hui (le serveur reste l'autorité au moment de l'envoi).
+final videoQuotaProvider = FutureProvider.autoDispose<PhotoQuota>(
+  (ref) => ref.watch(messagingApiProvider).getVideoQuota(),
+);
+
+/// Avancement de l'envoi des vidéos en attente (identifiant client → 0 à 1).
+final videoUploadProgressProvider = NotifierProvider<VideoUploadProgress, Map<String, double>>(
+  VideoUploadProgress.new,
+);
+
+class VideoUploadProgress extends Notifier<Map<String, double>> {
+  @override
+  Map<String, double> build() => const {};
+
+  void set(String clientId, double value) => state = {...state, clientId: value};
+  void clear(String clientId) => state = {...state}..remove(clientId);
+}
+
+/// Aperçu d'une vidéo (léger : toujours téléchargé), gardé chiffré jusqu'à l'expiration.
+final videoThumbProvider = FutureProvider.autoDispose.family<Uint8List, PhotoRef>((
+  ref,
+  video,
+) async {
+  final cache = ref.read(localCacheProvider);
+  final key = LocalCache.thumbKey(video.key);
+  final local = await cache.readMedia(key);
+  if (local != null) return local;
+  final path = video.path;
+  final until = video.expiresAt;
+  if (path == null || until == null) throw const AppFailure(FailureCode.mediaNotFound);
+  if (!until.isAfter(DateTime.now())) throw const AppFailure(FailureCode.messageExpired);
+  try {
+    final bytes = await ref.read(messagingApiProvider).downloadVideoThumb(path);
+    countData(ref, received: bytes.length, kind: 'video');
+    await cache.putMedia(key, bytes, until);
+    return bytes;
+  } on Object catch (e) {
+    final failure = toAppFailure(e);
+    if (failure.code == FailureCode.network) {
+      ref.read(offlineProvider.notifier).report(offline: true);
+    }
+    throw failure;
+  }
+});
+
+/// Vidéo déjà sur le téléphone (envoyée par moi, ou téléchargée) ? Une vidéo reçue ne se
+/// télécharge qu'au toucher (décision C1). Seule la présence est vérifiée : la vidéo n'est
+/// déchiffrée qu'au moment de la lire ([readVideo]).
+final videoStoredProvider = FutureProvider.autoDispose.family<bool, PhotoRef>((ref, video) async {
+  final cache = ref.read(localCacheProvider);
+  await cache.ensureLoaded();
+  return cache.mediaKeys.contains(video.key);
+});
+
+/// Octets d'une vidéo gardée sur le téléphone (déchiffrée pour la lecture).
+Future<Uint8List> readVideo(LocalCache cache, PhotoRef video) async {
+  final bytes = await cache.readMedia(video.key);
+  if (bytes == null) throw const AppFailure(FailureCode.mediaNotFound);
+  return bytes;
+}
+
+/// Téléchargements de vidéos en cours (clé du coffre).
+final videoDownloadsProvider = NotifierProvider<VideoDownloads, Set<String>>(VideoDownloads.new);
+
+class VideoDownloads extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  /// Télécharge la vidéo, la range chiffrée jusqu'à l'expiration du message.
+  Future<void> download(PhotoRef video) async {
+    final path = video.path;
+    final until = video.expiresAt;
+    if (state.contains(video.key) || path == null || until == null) return;
+    if (!until.isAfter(DateTime.now())) throw const AppFailure(FailureCode.messageExpired);
+    state = {...state, video.key};
+    try {
+      final bytes = await ref.read(messagingApiProvider).downloadVideo(path);
+      countData(ref, received: bytes.length, kind: 'video');
+      await ref.read(localCacheProvider).putMedia(video.key, bytes, until);
+      ref.invalidate(videoStoredProvider(video));
+    } on Object catch (e) {
+      final failure = toAppFailure(e);
+      if (failure.code == FailureCode.network) {
+        ref.read(offlineProvider.notifier).report(offline: true);
+      }
+      throw failure;
+    } finally {
+      state = {...state}..remove(video.key);
+    }
+  }
+}
 
 // ------------------------------------------------------------------------
 // Groupes (lot 3.3)

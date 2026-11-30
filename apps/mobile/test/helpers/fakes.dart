@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -31,6 +32,8 @@ import 'package:privio/domain/models/moderation.dart';
 import 'package:privio/state/console_providers.dart';
 import 'package:privio/data/services/push_service.dart';
 import 'package:privio/data/services/photo_picker.dart';
+import 'package:privio/data/services/video_service.dart';
+import 'package:privio/ui/features/conversations/video_widgets.dart' show videoViewBuilderProvider;
 import 'package:privio/data/storage/local_flags.dart';
 import 'package:privio/domain/models/account.dart';
 import 'package:privio/domain/models/messaging.dart';
@@ -1902,6 +1905,128 @@ class FakeMessagingApi implements MessagingApi {
     return bytes;
   }
 
+  // ---------------------------------------------------------------- vidéos (lot 7.5)
+  int videoLimit = 2;
+  int videosUsed = 0;
+  final Map<String, Uint8List> storedVideos = {};
+  final Map<String, Uint8List> storedVideoThumbs = {};
+  final List<String> videoDownloads = [];
+  final List<String> sentVideoIds = [];
+
+  /// Avancements annoncés pendant l'envoi.
+  final List<double> videoProgress = [];
+
+  /// Retient l'envoi d'une vidéo jusqu'à ce que le test le complète.
+  Completer<void>? holdVideo;
+
+  @override
+  Future<PhotoQuota> getVideoQuota() async {
+    _net();
+    return PhotoQuota(limit: videoLimit, used: videosUsed);
+  }
+
+  @override
+  Future<ChatMessage> sendVideo({
+    required String conversationId,
+    required String clientMsgId,
+    required Uint8List video,
+    required Uint8List thumbnail,
+    String? caption,
+    String? replyToId,
+    int? ttlSeconds,
+    void Function(double progress)? onProgress,
+  }) async {
+    sentVideoIds.add(clientMsgId);
+    sentCaptions.add(caption);
+    _net();
+    final list = messages[conversationId] ??= [];
+    final existing = list.where((m) => m.id == 'srv-$clientMsgId').firstOrNull;
+    if (existing != null) return existing;
+    if (videosUsed >= videoLimit) throw const AppFailure(FailureCode.videoQuotaReached);
+    if (blocked.contains(bob.id)) throw const AppFailure(FailureCode.blocked);
+    videosUsed++;
+    for (final p in [0.5, 1.0]) {
+      videoProgress.add(p);
+      onProgress?.call(p);
+      if (p == 0.5 && holdVideo != null) await holdVideo!.future;
+    }
+    final now = DateTime.now();
+    final path = '$conversationId/$clientMsgId.mp4';
+    storedVideos[path] = video;
+    storedVideoThumbs[path] = thumbnail;
+    final m = ChatMessage(
+      id: 'srv-$clientMsgId',
+      kind: 'video',
+      senderId: me,
+      body: caption == null || caption.trim().isEmpty ? null : caption.trim(),
+      replyToId: replyToId,
+      sentAt: now,
+      expiresAt: now.add(
+        Duration(
+          seconds: ttlSeconds == null || ttlSeconds > conversationTtl
+              ? conversationTtl
+              : ttlSeconds,
+        ),
+      ),
+      updatedAt: now,
+      mediaPath: path,
+      durationMs: 4000,
+      width: 480,
+      height: 270,
+      bytes: video.length,
+    );
+    list.add(m);
+    return m;
+  }
+
+  @override
+  Future<Uint8List> downloadVideo(String mediaPath) async {
+    videoDownloads.add(mediaPath);
+    _net();
+    final bytes = storedVideos[mediaPath];
+    if (bytes == null) throw const AppFailure(FailureCode.mediaNotFound);
+    return bytes;
+  }
+
+  @override
+  Future<Uint8List> downloadVideoThumb(String mediaPath) async {
+    _net();
+    final bytes = storedVideoThumbs[mediaPath];
+    if (bytes == null) throw const AppFailure(FailureCode.mediaNotFound);
+    return bytes;
+  }
+
+  /// Vidéo reçue de Bob (taille annoncée, fichier téléchargeable).
+  ChatMessage receiveVideo(
+    String conversationId, {
+    String? caption,
+    Uint8List? video,
+    int durationMs = 42000,
+  }) {
+    final now = DateTime.now();
+    final id = 'video-${DateTime.now().microsecondsSinceEpoch}';
+    final path = '$conversationId/$id.mp4';
+    final bytes = video ?? Uint8List.fromList(List.filled(6500, 7));
+    storedVideos[path] = bytes;
+    storedVideoThumbs[path] = testJpeg();
+    final m = ChatMessage(
+      id: id,
+      kind: 'video',
+      senderId: bob.id,
+      body: caption,
+      sentAt: now,
+      expiresAt: now.add(Duration(seconds: conversationTtl)),
+      updatedAt: now,
+      mediaPath: path,
+      durationMs: durationMs,
+      width: 480,
+      height: 270,
+      bytes: 6500000,
+    );
+    (messages[conversationId] ??= []).add(m);
+    return m;
+  }
+
   // ---------------------------------------------------------------- photos
   int photoLimit = 5;
   int photosUsed = 0;
@@ -2807,6 +2932,62 @@ Uint8List testJpeg({int width = 40, int height = 30}) {
 }
 
 /// Faux sélecteur : renvoie [photo] (null = la personne renonce).
+/// Lot 7.5 : vidéos — choix et préparation simulés, lecture sans lecteur réel.
+class FakeVideoService implements VideoService {
+  /// Chemin rendu par le sélecteur (null : la personne renonce).
+  String? picked = '/tmp/privio_test_video.mp4';
+  final List<PhotoSource> sources = [];
+  final List<int> maxSeconds = [];
+  AppFailure? prepareFailure;
+  bool trimmed = false;
+  int cancelled = 0;
+
+  /// Retient la préparation jusqu'à ce que le test la complète.
+  Completer<void>? hold;
+  final List<String> played = [];
+  final List<String> released = [];
+
+  @override
+  Future<String?> pick(PhotoSource source, {required int maxSeconds}) async {
+    sources.add(source);
+    this.maxSeconds.add(maxSeconds);
+    return picked;
+  }
+
+  @override
+  Future<PreparedVideo> prepare(
+    String path, {
+    required int maxSeconds,
+    required int maxBytes,
+    void Function(double progress)? onProgress,
+  }) async {
+    onProgress?.call(0.4);
+    if (hold != null) await hold!.future;
+    if (prepareFailure != null) throw prepareFailure!;
+    onProgress?.call(1);
+    return PreparedVideo(
+      bytes: Uint8List.fromList(List.filled(6200, 3)),
+      thumbnail: testJpeg(),
+      durationMs: 42000,
+      width: 480,
+      height: 270,
+      trimmed: trimmed,
+    );
+  }
+
+  @override
+  Future<void> cancel() async => cancelled++;
+
+  @override
+  Future<File> playable(String key, Uint8List bytes) async {
+    played.add(key);
+    return File('/tmp/privio_play_$key.mp4');
+  }
+
+  @override
+  Future<void> release(File file) async => released.add(file.path);
+}
+
 class FakePhotoPicker implements PhotoPicker {
   Uint8List? photo = testJpeg();
   final List<PhotoSource> sources = [];
@@ -3926,6 +4107,7 @@ class TestDeps {
   final audio = FakeAudioEngine();
   final sounds = FakeSoundPlayer();
   final photos = FakePhotoPicker();
+  final videos = FakeVideoService();
   final lockStore = MemoryAppLockStore();
   final biometrics = FakeBiometricGate();
   final network = FakeNetworkMonitor();
@@ -3976,6 +4158,11 @@ class TestDeps {
     audioEngineProvider.overrideWithValue(audio),
     soundPlayerProvider.overrideWithValue(sounds),
     photoPickerProvider.overrideWithValue(photos),
+    videoServiceProvider.overrideWithValue(videos),
+    // Lot 7.5 : le vrai lecteur exige le téléphone.
+    videoViewBuilderProvider.overrideWithValue(
+      (file) => Text('lecture ${file.path}', key: const Key('video.player.fake')),
+    ),
     callsApiProvider.overrideWithValue(calls),
     callEngineFactoryProvider.overrideWithValue(() => callEngine),
     callTonesProvider.overrideWithValue(tones),
