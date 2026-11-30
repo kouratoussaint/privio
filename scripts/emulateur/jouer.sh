@@ -73,11 +73,20 @@ adb -s "$DEVICE" uninstall com.privio.app >/dev/null 2>&1 || true
 statut=0
 mkdir -p build && rm -f build/mesures.json
 set +e
-# 25 min au plus (installation comprise) : une installation bloquée n'arrête plus tout le job.
-timeout 1500 flutter drive --profile -d "$DEVICE" "${DEFINES[@]}" \
-  --driver=test_driver/mesures.dart --target=integration_test/vitesse_test.dart \
-  2>&1 | tee build/drive.log
-statut=${PIPESTATUS[0]}
+# 15 min au plus par essai (installation comprise), 2 essais, service adb relancé avant
+# chacun : une installation bloquée n'arrête plus tout le job (code 124 : délai dépassé).
+for essai in 1 2; do
+  adb kill-server || true
+  adb start-server || true
+  adb -s "$DEVICE" wait-for-device
+  adb -s "$DEVICE" uninstall com.privio.app >/dev/null 2>&1 || true
+  timeout 900 flutter drive --profile -d "$DEVICE" "${DEFINES[@]}" \
+    --driver=test_driver/mesures.dart --target=integration_test/vitesse_test.dart \
+    2>&1 | tee build/drive.log
+  statut=${PIPESTATUS[0]}
+  [ "$statut" -eq 124 ] || break
+  echo "::warning::Mesures interrompues après 15 min (essai $essai)"
+done
 set -e
 # Seuil dépassé : le pilote ne publie rien, les mesures sont reprises du journal.
 if [ ! -f build/mesures.json ]; then
