@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'privacy_providers.dart';
 import 'contact_labels_providers.dart';
 import 'sticker_providers.dart';
 import '../domain/models/stickers.dart';
 import 'data_providers.dart';
+import 'update_providers.dart';
 
 import 'dart:async';
 import 'dart:typed_data';
@@ -15,6 +18,7 @@ import '../core/util/time_format.dart';
 import '../data/services/messaging_api.dart';
 import '../data/services/realtime_service.dart';
 import '../data/services/video_service.dart';
+import '../domain/models/app_release.dart';
 import '../data/storage/local_cache.dart';
 import '../core/media/photo_processing.dart';
 import '../domain/models/messaging.dart';
@@ -1278,12 +1282,23 @@ class AppFeatures {
 enum UpdateLevel { none, recommended, required }
 
 class AppUpdate {
-  const AppUpdate({this.level = UpdateLevel.none, this.url = ''});
+  const AppUpdate({
+    this.level = UpdateLevel.none,
+    this.url = '',
+    this.release,
+    this.changes = const [],
+  });
 
   final UpdateLevel level;
 
   /// Lien de téléchargement (https) ; vide : pas encore communiqué.
   final String url;
+
+  /// Lot 6.4 : version plus récente publiée sur le canal (installable depuis Privio).
+  final AppRelease? release;
+
+  /// Lot 6.4 : versions publiées depuis la version installée (leurs notes).
+  final List<AppRelease> changes;
 }
 
 /// Numéro de compilation d'une version « 0.1.0+69 » (null : version de développement).
@@ -1292,18 +1307,28 @@ int? buildNumberOf(String version) {
   return i < 0 ? null : int.tryParse(version.substring(i + 1));
 }
 
-/// Comparaison faite sur le téléphone avec les réglages lus au retour dans l'app. Une
-/// version de développement (sans numéro) n'est jamais bloquée.
+/// Comparaison faite sur le téléphone avec les réglages lus au retour dans l'app et, lot
+/// 6.4, avec le canal de mise à jour (version publiée, version obligatoire). Une version de
+/// développement (sans numéro) n'est jamais bloquée.
 final appUpdateProvider = Provider<AppUpdate>((ref) {
   final rules = ref.watch(messagingRulesProvider).value;
+  final manifest = ref.watch(updateManifestProvider).value;
   final build = buildNumberOf(ref.watch(appVersionProvider));
-  if (rules == null || build == null) return const AppUpdate();
-  final level = build < rules.minBuild
+  if (build == null || (rules == null && manifest == null)) return const AppUpdate();
+  final latest = manifest?.latest;
+  final newer = latest != null && latest.build > build ? latest : null;
+  final minBuild = math.max(rules?.minBuild ?? 0, manifest?.minBuild ?? 0);
+  final level = build < minBuild
       ? UpdateLevel.required
-      : build < rules.recommendedBuild
+      : newer != null || build < (rules?.recommendedBuild ?? 0)
       ? UpdateLevel.recommended
       : UpdateLevel.none;
-  return AppUpdate(level: level, url: rules.updateUrl);
+  return AppUpdate(
+    level: level,
+    url: rules?.updateUrl ?? '',
+    release: newer,
+    changes: manifest?.since(build) ?? const [],
+  );
 });
 
 final appFeaturesProvider = Provider<AppFeatures>(

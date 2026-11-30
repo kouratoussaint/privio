@@ -5194,4 +5194,96 @@ class AppLocalizationsDyu extends AppLocalizations {
 
   @override
   String get choisirDocumentPdf => 'Choisir un document PDF';
+
+  @override
+  String get majNouvelleVersion => 'Nouvelle version de Privio';
+
+  @override
+  String majVersion(Object version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get majAjouts => 'Ajouts';
+
+  @override
+  String get majAmeliorations => 'Améliorations';
+
+  @override
+  String get majCorrections => 'Corrections';
+
+  @override
+  String get majPlusTard => 'Plus tard';
+
+  @override
+  String majMettreAJourTaille(Object taille) {
+    return 'Mettre à jour ($taille)';
+  }
+
+  @override
+  String majTelechargement(Object pourcent, Object recu, Object total) {
+    return 'Téléchargement : $pourcent ($recu sur $total)';
+  }
+
+  @override
+  String majDonneesMobiles(Object taille) {
+    return 'Vous n’êtes pas en Wi-Fi : la mise à jour ($taille) utilisera vos données mobiles.';
+  }
+
+  @override
+  String get majTelechargerQuandMeme => 'Télécharger quand même';
+
+  @override
+  String get majAutoriserTexte =>
+      'Android demande votre accord une seule fois : activez « Autoriser depuis cette source » pour Privio, puis revenez dans Privio.';
+
+  @override
+  String get majOuvrirReglage => 'Ouvrir le réglage';
+
+  @override
+  String get majInstallateurOuvert =>
+      'L’installateur d’Android s’est ouvert : touchez « Mettre à jour ». Privio redémarrera dans sa nouvelle version.';
+
+  @override
+  String get majRelancerInstallation => 'Relancer l’installation';
+
+  @override
+  String get majIndisponibleTelephone => 'Cette mise à jour n’existe pas pour votre téléphone.';
+
+  @override
+  String get majFichierAbime => 'Le fichier téléchargé est abîmé. Réessayez.';
+
+  @override
+  String get majInstallationImpossible => 'L’installation n’a pas pu démarrer. Réessayez.';
+
+  @override
+  String get aProposDePrivio => 'À propos de Privio';
+
+  @override
+  String get rechercherMaj => 'Rechercher une mise à jour';
+
+  @override
+  String get majAJour => 'Privio est à jour.';
+
+  @override
+  String get majRecherche => 'Recherche d’une mise à jour…';
+
+  @override
+  String majDisponibleVersion(Object version) {
+    return 'Mise à jour disponible : $version';
+  }
+
+  @override
+  String get majAucunCanal =>
+      'Les mises à jour ne sont pas proposées dans cette version de Privio.';
+
+  @override
+  String get majCanalInjoignable => 'Impossible de vérifier pour le moment (pas de réseau ?).';
+
+  @override
+  String get nouveautes => 'Nouveautés';
+
+  @override
+  String get majCommentCaMarche =>
+      'Privio vérifie à chaque ouverture s’il existe une nouvelle version. Elle se télécharge depuis la page publique du projet, son empreinte est vérifiée, puis Android l’installe par-dessus la vôtre : vos discussions sont conservées.';
 }

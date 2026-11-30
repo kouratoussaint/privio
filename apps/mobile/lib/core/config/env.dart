@@ -12,6 +12,10 @@ abstract final class Env {
   static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.1.0');
   static const environment = String.fromEnvironment('PRIVIO_ENV', defaultValue: 'dev');
 
+  /// Lot 6.4 : adresse du canal de mise à jour (fichier version.json d'une « Release » du
+  /// dépôt public). Vide (développement, tests) : aucune recherche de mise à jour.
+  static const updateManifestUrl = String.fromEnvironment('UPDATE_MANIFEST_URL');
+
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 
   static bool get publishableKeyLooksSecret => keyLooksSecret(supabasePublishableKey);

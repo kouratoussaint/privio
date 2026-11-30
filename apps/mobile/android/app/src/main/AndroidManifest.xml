@@ -17,6 +17,9 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Verrouillage de l'application (lot 4.2) : déverrouillage par empreinte, facultatif. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Lot 6.4 : mises à jour dans l'application. Android demande l'accord de la personne
+         (« Installer des applis inconnues ») et affiche toujours son écran de confirmation. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="Privio"
         android:name="${applicationName}"
@@ -28,6 +31,16 @@
              l'installation, pour créer un autocollant sans attendre.
              Lot 6.1 : lecteur de QR code (rejoindre un groupe) fourni de la même façon
              par les services Google, au lieu d'être embarqué (≈ 5 Mo de moins). -->
+        <!-- Lot 6.4 : APK téléchargé remis à l'installateur d'Android (lecture seule). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.majprivio"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/maj_privio" />
+        </provider>
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="subject_segment,barcode" />

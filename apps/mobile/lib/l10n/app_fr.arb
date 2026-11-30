@@ -7055,5 +7055,140 @@
   "choisirDocumentPdf": "Choisir un document PDF",
   "@choisirDocumentPdf": {
     "description": "Écran : ui/features/conversations/photo_widgets.dart"
+  },
+  "majNouvelleVersion": "Nouvelle version de Privio",
+  "@majNouvelleVersion": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majVersion": "Version {version}",
+  "@majVersion": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart",
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "majAjouts": "Ajouts",
+  "@majAjouts": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majAmeliorations": "Améliorations",
+  "@majAmeliorations": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majCorrections": "Corrections",
+  "@majCorrections": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majPlusTard": "Plus tard",
+  "@majPlusTard": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majMettreAJourTaille": "Mettre à jour ({taille})",
+  "@majMettreAJourTaille": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart",
+    "placeholders": {
+      "taille": {
+        "type": "Object"
+      }
+    }
+  },
+  "majTelechargement": "Téléchargement : {pourcent} ({recu} sur {total})",
+  "@majTelechargement": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart",
+    "placeholders": {
+      "pourcent": {
+        "type": "Object"
+      },
+      "recu": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "majDonneesMobiles": "Vous n’êtes pas en Wi-Fi : la mise à jour ({taille}) utilisera vos données mobiles.",
+  "@majDonneesMobiles": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart",
+    "placeholders": {
+      "taille": {
+        "type": "Object"
+      }
+    }
+  },
+  "majTelechargerQuandMeme": "Télécharger quand même",
+  "@majTelechargerQuandMeme": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majAutoriserTexte": "Android demande votre accord une seule fois : activez « Autoriser depuis cette source » pour Privio, puis revenez dans Privio.",
+  "@majAutoriserTexte": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majOuvrirReglage": "Ouvrir le réglage",
+  "@majOuvrirReglage": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majInstallateurOuvert": "L’installateur d’Android s’est ouvert : touchez « Mettre à jour ». Privio redémarrera dans sa nouvelle version.",
+  "@majInstallateurOuvert": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majRelancerInstallation": "Relancer l’installation",
+  "@majRelancerInstallation": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majIndisponibleTelephone": "Cette mise à jour n’existe pas pour votre téléphone.",
+  "@majIndisponibleTelephone": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majFichierAbime": "Le fichier téléchargé est abîmé. Réessayez.",
+  "@majFichierAbime": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "majInstallationImpossible": "L’installation n’a pas pu démarrer. Réessayez.",
+  "@majInstallationImpossible": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "aProposDePrivio": "À propos de Privio",
+  "@aProposDePrivio": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
+  },
+  "rechercherMaj": "Rechercher une mise à jour",
+  "@rechercherMaj": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
+  },
+  "majAJour": "Privio est à jour.",
+  "@majAJour": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
+  },
+  "majRecherche": "Recherche d’une mise à jour…",
+  "@majRecherche": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
+  },
+  "majDisponibleVersion": "Mise à jour disponible : {version}",
+  "@majDisponibleVersion": {
+    "description": "Écran : ui/features/settings/about_screen.dart",
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "majAucunCanal": "Les mises à jour ne sont pas proposées dans cette version de Privio.",
+  "@majAucunCanal": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
+  },
+  "majCanalInjoignable": "Impossible de vérifier pour le moment (pas de réseau ?).",
+  "@majCanalInjoignable": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
+  },
+  "nouveautes": "Nouveautés",
+  "@nouveautes": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
+  },
+  "majCommentCaMarche": "Privio vérifie à chaque ouverture s’il existe une nouvelle version. Elle se télécharge depuis la page publique du projet, son empreinte est vérifiée, puis Android l’installe par-dessus la vôtre : vos discussions sont conservées.",
+  "@majCommentCaMarche": {
+    "description": "Écran : ui/features/settings/about_screen.dart"
   }
 }

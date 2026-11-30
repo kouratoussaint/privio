@@ -11,7 +11,9 @@ import 'data/services/auth_service.dart';
 import 'data/services/call_system.dart';
 import 'data/services/calls_api.dart';
 import 'data/services/device_services.dart';
+import 'core/config/env.dart';
 import 'data/services/document_service.dart';
+import 'data/services/update_service.dart';
 import 'data/services/group_calls_api.dart';
 import 'data/services/messaging_api.dart';
 import 'data/services/photo_picker.dart';
@@ -28,6 +30,7 @@ import 'state/console_providers.dart';
 import 'state/data_providers.dart';
 import 'state/messaging_providers.dart';
 import 'state/providers.dart';
+import 'state/update_providers.dart';
 import 'state/push_providers.dart';
 import 'state/group_call_controller.dart';
 
@@ -51,6 +54,7 @@ List<Override> privioDeviceOverrides({
   PhotoPicker? photos,
   VideoService? videos,
   DocumentService? documents,
+  UpdateService? updates,
   VoiceRecorder? recorder,
   PushService? push,
   CallSystem? callSystem,
@@ -64,6 +68,13 @@ List<Override> privioDeviceOverrides({
   photoPickerProvider.overrideWithValue(photos ?? DevicePhotoPicker()),
   videoServiceProvider.overrideWithValue(videos ?? DeviceVideoService()),
   documentServiceProvider.overrideWithValue(documents ?? DeviceDocumentService()),
+  // Lot 6.4 : canal de mise à jour (absent en développement : aucune recherche).
+  updateServiceProvider.overrideWithValue(
+    updates ??
+        (Env.updateManifestUrl.isEmpty
+            ? const NoUpdateService()
+            : DeviceUpdateService(Env.updateManifestUrl)),
+  ),
   if (callSystem != null)
     callSystemProvider.overrideWithValue(callSystem)
   else if (Platform.isAndroid)

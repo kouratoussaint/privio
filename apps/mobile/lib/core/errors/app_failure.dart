@@ -49,6 +49,9 @@ enum FailureCode {
   documentQuotaReached,
   documentProtected,
   documentUnreadable,
+  // Lot 6.4 : mises à jour.
+  updateCorrupted,
+  updateInstallFailed,
   cameraUnavailable,
   notGroup,
   notAdmin,
@@ -200,6 +203,8 @@ class AppFailure implements Exception {
     FailureCode.documentQuotaReached => L.t.documentQuotaAtteint,
     FailureCode.documentProtected => L.t.documentProtege,
     FailureCode.documentUnreadable => L.t.documentIllisible,
+    FailureCode.updateCorrupted => L.t.majFichierAbime,
+    FailureCode.updateInstallFailed => L.t.majInstallationImpossible,
     FailureCode.cameraUnavailable => L.t.appareilPhotoOuGalerieN,
     FailureCode.notGroup => L.t.cetteActionNEstPossible,
     FailureCode.notAdmin => L.t.seulsAdministrateursGroupePeuventFaire,

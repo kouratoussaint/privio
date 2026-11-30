@@ -26,6 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: scripts/guards.sh
+      # Lot 6.4 : script de publication des versions (notes, version obligatoire).
+      - run: python3 -m unittest scripts/publication/test_publier.py
 
   base-de-donnees:
     name: Migrations, RLS, Auth, messagerie, vocaux et photos (Supabase local)
@@ -120,6 +122,8 @@ jobs:
           --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           --dart-define=PRIVIO_ENV=staging
           --dart-define=APP_VERSION=0.1.0+${{ github.run_number }}
+          --dart-define=UPDATE_MANIFEST_URL=https://github.com/${{ github.repository }}/releases/download/canal-staging/version.json
+          --build-name=0.1.0 --build-number=${{ github.run_number }}
       # APK téléchargeables tels quels (sans .zip) : upload-artifact v7, archive: false.
       # Le nom du fichier devient le nom de l'artefact.
       - name: Nommer les APK
@@ -158,3 +162,47 @@ jobs:
           name: couverture-tests-${{ github.run_number }}
           path: apps/mobile/coverage/lcov.info
           retention-days: 14
+
+  # Lot 6.4 (ADR-060, décision B2) : chaque version verte de main est publiée sur le canal
+  # de mise à jour (Releases GitHub du dépôt public), si l'application a changé.
+  publier:
+    name: Publier la version (canal staging)
+    needs: [garde-fous, base-de-donnees, mobile]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: publication-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: APK de cette exécution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          for abi in arm64 32bits; do
+            nom="privio-0.1.0+${{ github.run_number }}-$abi.apk"
+            id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+              --jq ".artifacts[] | select(.name == \"$nom\") | .id")
+            test -n "$id"
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "apk/$abi.apk"
+            # Artefact non archivé : l'APK lui-même ; sinon, l'extraire de l'archive.
+            if unzip -l "apk/$abi.apk" "$nom" >/dev/null 2>&1; then
+              unzip -p "apk/$abi.apk" "$nom" > "apk/$abi.tmp" && mv "apk/$abi.tmp" "apk/$abi.apk"
+            fi
+            unzip -l "apk/$abi.apk" AndroidManifest.xml >/dev/null
+          done
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          python3 scripts/publication/publier.py
+          --build ${{ github.run_number }} --commit ${{ github.sha }}
+          --arm64 apk/arm64.apk --b32 apk/32bits.apk --canal staging
+

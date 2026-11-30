@@ -33,6 +33,9 @@ import 'package:privio/state/console_providers.dart';
 import 'package:privio/data/services/push_service.dart';
 import 'package:privio/data/services/photo_picker.dart';
 import 'package:privio/data/services/document_service.dart';
+import 'package:privio/data/services/update_service.dart';
+import 'package:privio/domain/models/app_release.dart';
+import 'package:privio/state/update_providers.dart';
 import 'package:privio/data/services/video_service.dart';
 import 'package:privio/ui/features/conversations/video_widgets.dart' show videoViewBuilderProvider;
 import 'package:privio/data/storage/local_flags.dart';
@@ -3022,6 +3025,82 @@ Uint8List testJpeg({int width = 40, int height = 30}) {
 }
 
 /// Faux sélecteur : renvoie [photo] (null = la personne renonce).
+/// Lot 6.4 : canal de mise à jour simulé (aucun réseau, aucune installation réelle).
+class FakeUpdateService implements UpdateService {
+  UpdateManifest? manifest;
+  String? abiName = 'arm64';
+  int fetches = 0;
+  bool allowed = true;
+  AppFailure? downloadFailure;
+
+  /// Retient le téléchargement à mi-chemin jusqu'à ce que le test le complète.
+  Completer<void>? hold;
+  final List<String> downloaded = [];
+  final List<String> installed = [];
+  int settingsOpened = 0;
+
+  @override
+  Future<UpdateManifest?> fetchManifest() async {
+    fetches++;
+    return manifest;
+  }
+
+  @override
+  Future<String?> abi() async => abiName;
+
+  @override
+  Future<String> download(
+    ReleaseApk apk,
+    String fileName, {
+    void Function(int received, int total)? onProgress,
+    bool Function()? cancelled,
+  }) async {
+    onProgress?.call(apk.bytes ~/ 2, apk.bytes);
+    if (hold != null) await hold!.future;
+    if (cancelled?.call() ?? false) throw const UpdateCancelled();
+    if (downloadFailure != null) throw downloadFailure!;
+    onProgress?.call(apk.bytes, apk.bytes);
+    downloaded.add(fileName);
+    return '/tmp/privio_update/$fileName';
+  }
+
+  @override
+  Future<bool> canInstall() async => allowed;
+
+  @override
+  Future<void> openInstallSettings() async => settingsOpened++;
+
+  @override
+  Future<void> install(String path) async => installed.add(path);
+}
+
+/// Canal de démonstration : [build] publiée, avec des notes ([min] : version obligatoire).
+UpdateManifest testManifest({int build = 105, int min = 0}) {
+  AppRelease release(int b, String title) => AppRelease(
+    name: '0.1.0+$b',
+    build: b,
+    publishedAt: DateTime.utc(2026, 11, 30, 21),
+    notes: [
+      ReleaseNote(
+        title: title,
+        added: ['Privio vérifie à chaque ouverture s’il existe une nouvelle version.'],
+        improved: ['Réglages : « À propos de Privio ».'],
+        fixed: ['Lecture des vidéos sur Android 7.'],
+      ),
+    ],
+    apks: {
+      'arm64': const ReleaseApk(url: 'https://x/a.apk', sha256: 'aa', bytes: 45 * 1048576),
+      '32bits': const ReleaseApk(url: 'https://x/b.apk', sha256: 'bb', bytes: 38 * 1048576),
+    },
+  );
+  final latest = release(build, 'Mises à jour dans l’application');
+  return UpdateManifest(
+    latest: latest,
+    minBuild: min,
+    history: [latest, release(build - 3, 'Documents PDF'), release(40, 'Vidéos')],
+  );
+}
+
 /// Lot 7.6 : documents — choix, pages et lecture simulés.
 class FakeDocumentService implements DocumentService {
   /// Document rendu par le sélecteur (null : la personne renonce).
@@ -4252,6 +4331,7 @@ class TestDeps {
   final photos = FakePhotoPicker();
   final videos = FakeVideoService();
   final documents = FakeDocumentService();
+  final updates = FakeUpdateService();
   final lockStore = MemoryAppLockStore();
   final biometrics = FakeBiometricGate();
   final network = FakeNetworkMonitor();
@@ -4304,6 +4384,7 @@ class TestDeps {
     photoPickerProvider.overrideWithValue(photos),
     videoServiceProvider.overrideWithValue(videos),
     documentServiceProvider.overrideWithValue(documents),
+    updateServiceProvider.overrideWithValue(updates),
     // Lot 7.5 : le vrai lecteur exige le téléphone.
     videoViewBuilderProvider.overrideWithValue(
       (file) => Text('lecture ${file.path}', key: const Key('video.player.fake')),

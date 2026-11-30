@@ -6,8 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/theme/privio_palette.dart';
 import '../../../core/theme/privio_tokens.dart';
+
+import 'package:intl/intl.dart';
+
 import '../../../domain/models/console.dart';
 import '../../../state/console_providers.dart';
+import '../../../state/update_providers.dart';
 import '../../core/widgets/settings_card.dart';
 import '../../core/widgets/state_views.dart';
 import 'console_ui.dart';
@@ -118,6 +122,29 @@ class _HealthList extends ConsumerWidget {
               for (final key in ['app_recommended_build', 'app_min_build'])
                 if (policy(key) case final p?) _PolicyRow(policy: p),
               if (policy('app_update_url') case final p?) _UrlRow(policy: p),
+            ],
+          ),
+        ],
+        // Lot 6.4 : dernière version publiée sur le canal de mise à jour (Releases GitHub).
+        if (ref.watch(updateManifestProvider).value case final m?) ...[
+          const SizedBox(height: PrivioSpacing.m),
+          SettingsCard(
+            children: [
+              ListTile(
+                key: const Key('health.published'),
+                leading: const Icon(Icons.system_update_rounded),
+                title: Text('Dernière version publiée\u202F: ${m.latest.name}'),
+                subtitle: Text(
+                  [
+                    if (m.latest.publishedAt != null)
+                      'le ${DateFormat('d MMMM y à HH:mm', 'fr').format(m.latest.publishedAt!.toLocal())}',
+                    if (m.minBuild > 0) 'obligatoire à partir de la ${m.minBuild}',
+                    'proposée à chaque ouverture de Privio',
+                  ].join(' · '),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _chooseVersion(context, ref, m.latest.build, policy),
+              ),
             ],
           ),
         ],

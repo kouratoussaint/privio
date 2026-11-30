@@ -495,3 +495,12 @@ console, le nombre, la taille (et la durée des vidéos) des vidéos et des docu
 réglables dans « Médias », avec des exceptions par compte (nombre par jour) et par groupe
 (permis ou non) (ADR-058, ADR-059).
 
+## Amendement 38 — Mises à jour dans l'application (30 novembre 2026, lot 6.4)
+Privio vérifie à chaque ouverture s'il existe une nouvelle version, publiée
+automatiquement par la CI sur les « Releases » GitHub du dépôt public quand l'application
+change. Une fenêtre « Nouvelle version » montre les ajouts, améliorations et corrections,
+la taille, « Mettre à jour » et « Plus tard ». Le téléchargement (APK adapté au
+processeur, reprise après coupure, avertissement hors Wi-Fi) est vérifié par empreinte,
+puis l'installateur d'Android demande la confirmation. Une version peut être rendue
+obligatoire par sa note (`Obligatoire : oui`) ou par la version minimale de la console.
+Paramètres → « À propos de Privio » (ADR-060).

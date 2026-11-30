@@ -9,12 +9,14 @@ import '../../../core/theme/privio_palette.dart';
 import '../../../core/theme/privio_tokens.dart';
 import '../../../router/routes.dart';
 import '../../../state/console_providers.dart';
+import '../../../state/messaging_providers.dart';
 import '../../../state/providers.dart';
 import '../../../state/session_controller.dart';
 import '../../core/widgets/avatar.dart';
 import '../../core/widgets/brand_scaffold.dart';
 import '../../core/widgets/settings_card.dart';
 import 'my_profile_screen.dart';
+import 'about_screen.dart';
 import 'appearance_screen.dart';
 import '../../../data/services/share_service.dart';
 import 'language_screen.dart';
@@ -227,6 +229,22 @@ class SettingsTab extends ConsumerWidget {
                     title: Text(L.t.inviterAmi),
                     subtitle: Text(L.t.partagerVotreIdentifiant),
                     onTap: () => ref.read(shareTextProvider)(inviteText(profile?.handle)),
+                  ),
+                  const SettingsDivider(),
+                  // Lot 6.4 : version, mises à jour, nouveautés.
+                  ListTile(
+                    key: const Key('settings.app_about'),
+                    leading: Icon(Icons.info_outline_rounded, color: p.accentText),
+                    title: Text(L.t.aProposDePrivio),
+                    subtitle: Text(switch (ref.watch(appUpdateProvider).release) {
+                      final r? => L.t.majDisponibleVersion(r.name),
+                      null => L.t.majVersion(ref.watch(appVersionProvider)),
+                    }),
+                    trailing: Icon(Icons.chevron_right, color: secondary),
+                    onTap: () => Navigator.of(
+                      context,
+                      rootNavigator: true,
+                    ).push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
                   ),
                   const SettingsDivider(),
                   ListTile(

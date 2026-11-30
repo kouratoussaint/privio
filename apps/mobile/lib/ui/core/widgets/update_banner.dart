@@ -8,7 +8,9 @@ import '../../../core/theme/privio_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/messaging_providers.dart';
 import '../../../state/providers.dart';
+import '../../../state/update_providers.dart';
 import '../motion/motion.dart';
+import 'update_widgets.dart';
 
 /// Lot 5.7 — bandeau « Mise à jour disponible » fermé pour la session en cours (il revient
 /// au prochain lancement tant que la version reste sous la version conseillée).
@@ -61,10 +63,12 @@ class UpdateBanner extends ConsumerWidget {
                       Icon(Icons.system_update_rounded, color: p.accentText),
                       const SizedBox(width: 12),
                       Expanded(child: Text(L.t.majDisponible, style: theme.textTheme.bodyMedium)),
-                      if (update.url.isNotEmpty)
+                      if (update.release != null || update.url.isNotEmpty)
                         TextButton(
                           key: const Key('update.banner.open'),
-                          onPressed: () => unawaited(_openUpdate(ref, update.url)),
+                          onPressed: () => update.release != null
+                              ? ref.read(updatePromptDismissedProvider.notifier).reopen()
+                              : unawaited(_openUpdate(ref, update.url)),
                           child: Text(L.t.mettreAJour),
                         ),
                       IconButton(
@@ -85,22 +89,76 @@ class UpdateBanner extends ConsumerWidget {
 /// Recouvre l'application quand la version installée est sous la version minimale : seule
 /// la mise à jour reste possible. Les réglages sont relus au retour dans l'app et par
 /// « Réessayer ».
-class UpdateGate extends ConsumerWidget {
+///
+/// Lot 6.4 : le canal de mise à jour est relu à chaque ouverture (démarrage, retour dans
+/// Privio après 30 min) ; une version plus récente ouvre la fenêtre « Nouvelle version ».
+class UpdateGate extends ConsumerStatefulWidget {
   const UpdateGate({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UpdateGate> createState() => _UpdateGateState();
+}
+
+class _UpdateGateState extends ConsumerState<UpdateGate> {
+  late final AppLifecycleListener _lifecycle;
+  DateTime _paused = DateTime.now();
+
+  /// Retour dans Privio après ce délai : nouvelle « ouverture ».
+  static const _reopenAfter = Duration(minutes: 30);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _paused = DateTime.now(),
+      onShow: () {
+        final controller = ref.read(updateControllerProvider.notifier);
+        unawaited(controller.resumed());
+        if (DateTime.now().difference(_paused) >= _reopenAfter &&
+            !ref.read(updateControllerProvider).busy) {
+          ref.invalidate(updateManifestProvider);
+          ref.read(updatePromptDismissedProvider.notifier).reopen();
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final update = ref.watch(appUpdateProvider);
-    if (update.level != UpdateLevel.required) return child;
+    final child = widget.child;
+    if (update.level == UpdateLevel.required) {
+      return Stack(
+        children: [
+          ExcludeSemantics(child: IgnorePointer(child: child)),
+          Positioned.fill(
+            child: Material(
+              child: _UpdateRequiredView(update: update, version: ref.watch(appVersionProvider)),
+            ),
+          ),
+        ],
+      );
+    }
+    final release = update.release;
+    final run = ref.watch(updateControllerProvider);
+    final show =
+        release != null &&
+        update.level == UpdateLevel.recommended &&
+        (!ref.watch(updatePromptDismissedProvider) || run.busy);
+    if (!show) return child;
     return Stack(
       children: [
-        ExcludeSemantics(child: IgnorePointer(child: child)),
+        ExcludeSemantics(child: child),
         Positioned.fill(
-          child: Material(
-            child: _UpdateRequiredView(url: update.url, version: ref.watch(appVersionProvider)),
-          ),
+          child: UpdatePromptSheet(release: release, changes: update.changes),
         ),
       ],
     );
@@ -108,10 +166,12 @@ class UpdateGate extends ConsumerWidget {
 }
 
 class _UpdateRequiredView extends ConsumerWidget {
-  const _UpdateRequiredView({required this.url, required this.version});
+  const _UpdateRequiredView({required this.update, required this.version});
 
-  final String url;
+  final AppUpdate update;
   final String version;
+
+  String get url => update.url;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -142,7 +202,7 @@ class _UpdateRequiredView extends ConsumerWidget {
               ),
               const SizedBox(height: PrivioSpacing.m),
               Text(
-                url.isEmpty ? L.t.majLienAbsent : L.t.majRequiseTexte,
+                url.isEmpty && update.release == null ? L.t.majLienAbsent : L.t.majRequiseTexte,
                 style: theme.textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
@@ -154,7 +214,12 @@ class _UpdateRequiredView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: PrivioSpacing.xl),
-              if (url.isNotEmpty)
+              // Lot 6.4 : version publiée sur le canal → notes et installation depuis Privio.
+              if (update.release case final release?) ...[
+                ReleaseNotesView(releases: update.changes.isEmpty ? [release] : update.changes),
+                const SizedBox(height: PrivioSpacing.l),
+                UpdateActions(release: release),
+              ] else if (url.isNotEmpty)
                 FilledButton.icon(
                   key: const Key('update.required.open'),
                   onPressed: () => unawaited(_openUpdate(ref, url)),
@@ -163,7 +228,10 @@ class _UpdateRequiredView extends ConsumerWidget {
                 ),
               TextButton(
                 key: const Key('update.required.retry'),
-                onPressed: () => ref.invalidate(messagingRulesProvider),
+                onPressed: () {
+                  ref.invalidate(messagingRulesProvider);
+                  ref.invalidate(updateManifestProvider);
+                },
                 child: Text(L.t.reessayer),
               ),
             ],

@@ -46,6 +46,8 @@ import io.flutter.plugin.common.MethodChannel
  * Lot 7.5 : canal « privio/video » (VideoChannel) — préparation des vidéos avant envoi.
  *
  * Lot 7.6 : canal « privio/document » (DocumentChannel) — documents PDF.
+ *
+ * Lot 6.4 : canal « privio/update » (UpdateChannel) — mises à jour dans l'application.
  */
 class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,6 +100,8 @@ class MainActivity : FlutterFragmentActivity() {
         VideoChannel(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         // Lot 7.6 : documents PDF (sélecteur du système, lecteur intégré à Android).
         documents.attach(flutterEngine.dartExecutor.binaryMessenger)
+        // Lot 6.4 : mises à jour dans l'application.
+        UpdateChannel(this).attach(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "privio/device")
             .setMethodCallHandler { call, result ->
                 if (call.method == "info") {

@@ -8739,6 +8739,162 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Choisir un document PDF'**
   String get choisirDocumentPdf;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle version de Privio'**
+  String get majNouvelleVersion;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Version {version}'**
+  String majVersion(Object version);
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouts'**
+  String get majAjouts;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Améliorations'**
+  String get majAmeliorations;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Corrections'**
+  String get majCorrections;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get majPlusTard;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre à jour ({taille})'**
+  String majMettreAJourTaille(Object taille);
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement : {pourcent} ({recu} sur {total})'**
+  String majTelechargement(Object pourcent, Object recu, Object total);
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’êtes pas en Wi-Fi : la mise à jour ({taille}) utilisera vos données mobiles.'**
+  String majDonneesMobiles(Object taille);
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger quand même'**
+  String get majTelechargerQuandMeme;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Android demande votre accord une seule fois : activez « Autoriser depuis cette source » pour Privio, puis revenez dans Privio.'**
+  String get majAutoriserTexte;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le réglage'**
+  String get majOuvrirReglage;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'L’installateur d’Android s’est ouvert : touchez « Mettre à jour ». Privio redémarrera dans sa nouvelle version.'**
+  String get majInstallateurOuvert;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Relancer l’installation'**
+  String get majRelancerInstallation;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette mise à jour n’existe pas pour votre téléphone.'**
+  String get majIndisponibleTelephone;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier téléchargé est abîmé. Réessayez.'**
+  String get majFichierAbime;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'L’installation n’a pas pu démarrer. Réessayez.'**
+  String get majInstallationImpossible;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'À propos de Privio'**
+  String get aProposDePrivio;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une mise à jour'**
+  String get rechercherMaj;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Privio est à jour.'**
+  String get majAJour;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche d’une mise à jour…'**
+  String get majRecherche;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour disponible : {version}'**
+  String majDisponibleVersion(Object version);
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Les mises à jour ne sont pas proposées dans cette version de Privio.'**
+  String get majAucunCanal;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de vérifier pour le moment (pas de réseau ?).'**
+  String get majCanalInjoignable;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveautés'**
+  String get nouveautes;
+
+  /// Écran : ui/features/settings/about_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Privio vérifie à chaque ouverture s’il existe une nouvelle version. Elle se télécharge depuis la page publique du projet, son empreinte est vérifiée, puis Android l’installe par-dessus la vôtre : vos discussions sont conservées.'**
+  String get majCommentCaMarche;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

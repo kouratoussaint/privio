@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lot 6.4 : seul le dossier des mises à jour téléchargées est confié à l'installateur
+     d'Android (lecture seule, le temps de l'installation). -->
+<paths>
+    <cache-path name="maj" path="privio_update/" />
+</paths>
