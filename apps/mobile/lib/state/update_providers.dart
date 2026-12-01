@@ -7,6 +7,8 @@ import '../data/services/device_services.dart' show NetKind;
 import '../data/services/update_service.dart';
 import '../domain/models/app_release.dart';
 import 'data_providers.dart';
+import 'messaging_providers.dart' show buildNumberOf;
+import 'providers.dart';
 
 /// Lot 6.4 (ADR-060) — mises à jour dans l'application.
 
@@ -14,22 +16,62 @@ import 'data_providers.dart';
 final updateServiceProvider = Provider<UpdateService>((ref) => const NoUpdateService());
 
 /// Contenu du canal, lu à chaque ouverture (relu au retour dans l'application).
-final updateManifestProvider = FutureProvider<UpdateManifest?>(
-  (ref) => ref.watch(updateServiceProvider).fetchManifest(),
-);
+/// Lot 7.8 : à la même occasion, les APK d'une version déjà installée sont effacés.
+final updateManifestProvider = FutureProvider<UpdateManifest?>((ref) {
+  final service = ref.watch(updateServiceProvider);
+  final build = buildNumberOf(ref.watch(appVersionProvider));
+  if (build != null) unawaited(service.cleanup(build).catchError((Object _) {}));
+  return service.fetchManifest();
+});
 
-/// Fenêtre « Nouvelle version » : écartée par « Plus tard » jusqu'à la prochaine ouverture.
-class UpdatePrompt extends Notifier<bool> {
+/// Durée pendant laquelle « Plus tard » écarte la fenêtre pour une même version.
+const kUpdateLaterDelay = Duration(hours: 24);
+
+/// « Plus tard » mémorisé : version écartée et moment (survit à la fermeture de Privio).
+final updateLaterProvider = FutureProvider<({int build, DateTime at})?>((ref) async {
+  final raw = await ref.watch(localFlagsProvider).updateLater();
+  final parts = raw?.split(':');
+  if (parts == null || parts.length != 2) return null;
+  final build = int.tryParse(parts[0]);
+  final ms = int.tryParse(parts[1]);
+  if (build == null || ms == null) return null;
+  return (build: build, at: DateTime.fromMillisecondsSinceEpoch(ms));
+});
+
+/// Fenêtre « Nouvelle version » : `auto` (montrée sauf « Plus tard » récent pour cette
+/// version), `dismissed` (« Plus tard » touché), `forced` (rouverte depuis le bandeau).
+enum UpdatePromptMode { auto, dismissed, forced }
+
+class UpdatePrompt extends Notifier<UpdatePromptMode> {
   @override
-  bool build() => false;
+  UpdatePromptMode build() => UpdatePromptMode.auto;
 
-  void dismiss() => state = true;
+  /// « Plus tard » : la fenêtre ne revient pas pour cette version avant 24 h (lot 7.8).
+  Future<void> dismiss(int build) async {
+    state = UpdatePromptMode.dismissed;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await ref.read(localFlagsProvider).setUpdateLater('$build:$now');
+    ref.invalidate(updateLaterProvider);
+  }
 
-  /// Nouvelle ouverture de Privio : la fenêtre peut revenir.
-  void reopen() => state = false;
+  /// Bandeau « Mettre à jour » : la fenêtre revient tout de suite.
+  void reopen() => state = UpdatePromptMode.forced;
+
+  /// Retour dans Privio après une longue absence : nouvelle « ouverture ».
+  void resume() => state = UpdatePromptMode.auto;
+
+  /// La fenêtre doit-elle s'afficher pour [build] ?
+  bool shows(int build, ({int build, DateTime at})? later, DateTime now) => switch (state) {
+    UpdatePromptMode.forced => true,
+    UpdatePromptMode.dismissed => false,
+    UpdatePromptMode.auto =>
+      later == null || later.build < build || now.difference(later.at) >= kUpdateLaterDelay,
+  };
 }
 
-final updatePromptDismissedProvider = NotifierProvider<UpdatePrompt, bool>(UpdatePrompt.new);
+final updatePromptDismissedProvider = NotifierProvider<UpdatePrompt, UpdatePromptMode>(
+  UpdatePrompt.new,
+);
 
 enum UpdatePhase {
   idle,

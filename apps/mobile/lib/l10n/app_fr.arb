@@ -6956,7 +6956,7 @@
   "@envoyerDocument": {
     "description": "Écran : ui/features/conversations/document_widgets.dart"
   },
-  "documentInfo": "PDF · {taille} · {pages} page(s)",
+  "documentInfo": "PDF · {taille} · {pages, plural, =1{1 page} other{{pages} pages}}",
   "@documentInfo": {
     "description": "Écran : ui/features/conversations/document_widgets.dart",
     "placeholders": {
@@ -6964,7 +6964,7 @@
         "type": "Object"
       },
       "pages": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -7269,5 +7269,31 @@
         "type": "Object"
       }
     }
+  },
+  "majVersionDu": "Version du {date}",
+  "@majVersionDu": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart",
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "majVoirPrecedentes": "Voir les versions précédentes ({n})",
+  "@majVoirPrecedentes": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart",
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "majMasquerPrecedentes": "Masquer les versions précédentes",
+  "@majMasquerPrecedentes": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majBandeau": "Nouvelle version",
+  "@majBandeau": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
   }
 }

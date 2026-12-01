@@ -64,6 +64,11 @@ abstract interface class LocalFlags {
   Future<bool> discoverSeen();
   Future<void> setDiscoverSeen();
 
+  /// Lot 7.8 : « Plus tard » sur la fenêtre de mise à jour : « numéro:ms » (version
+  /// écartée, moment en millisecondes), ou null.
+  Future<String?> updateLater();
+  Future<void> setUpdateLater(String value);
+
   // Économie de données (lot 4.2).
   /// 'always', 'wifi' ou 'never' (téléchargement automatique des photos).
   Future<String> photoAutoDownload();
@@ -92,6 +97,7 @@ class SharedPrefsLocalFlags implements LocalFlags {
   static const _push = 'privio.push_enabled';
   static const _quick = 'privio.quick_reaction';
   static const _autoPhoto = 'privio.photo_auto_download';
+  static const _updateLater = 'privio.update_later';
   static const _eco = 'privio.eco_mode';
   static const _voiceListen = 'privio.voice_listen_first';
   static const _usage = 'privio.data_usage';
@@ -216,6 +222,12 @@ class SharedPrefsLocalFlags implements LocalFlags {
 
   @override
   Future<void> setDiscoverSeen() => _prefs.setBool(_discover, true);
+
+  @override
+  Future<String?> updateLater() => _prefs.getString(_updateLater);
+
+  @override
+  Future<void> setUpdateLater(String value) => _prefs.setString(_updateLater, value);
 
   @override
   Future<String> photoAutoDownload() async => (await _prefs.getString(_autoPhoto)) ?? 'always';

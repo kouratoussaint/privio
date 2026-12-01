@@ -35,11 +35,14 @@ class AboutScreen extends ConsumerWidget {
             children: [
               ListTile(
                 leading: Icon(Icons.info_outline_rounded, color: p.accentText),
-                title: Text(L.t.majVersion(version), key: const Key('about.version')),
+                title: Text(
+                  L.t.majVersion(displayVersion(version)),
+                  key: const Key('about.version'),
+                ),
                 subtitle: Text(switch (manifest) {
                   _ when noChannel => L.t.majAucunCanal,
                   AsyncLoading() => L.t.majRecherche,
-                  _ when release != null => L.t.majDisponibleVersion(release.name),
+                  _ when release != null => L.t.majDisponibleVersion(displayVersion(release.name)),
                   AsyncData(value: != null) => L.t.majAJour,
                   _ => L.t.majCanalInjoignable,
                 }, key: const Key('about.status')),

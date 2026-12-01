@@ -62,14 +62,16 @@ void main() {
 
     expect(find.byKey(const Key('document.confirm')), findsOneWidget);
     expect(find.text('Facture novembre.pdf'), findsOneWidget);
-    expect(find.textContaining('3 page(s)'), findsOneWidget);
+    expect(find.textContaining('3 pages'), findsOneWidget);
     await _tap(tester, 'document.send');
 
     final sent = deps.messaging.messages['conv-bob']!.last;
     expect(sent.kind, 'document');
     expect(deps.messaging.sentDocumentNames, ['Facture novembre.pdf']);
     expect(deps.documents.taken, ['/tmp/privio_test.pdf'], reason: 'fichier de travail effacé');
-    expect(find.text('Facture novembre.pdf'), findsOneWidget);
+    // Lot 7.8 : bulle sans l'extension (déjà dite par la pastille), détails sur une ligne.
+    expect(find.text('Facture novembre'), findsOneWidget);
+    expect(find.text('PDF · 2 Ko'), findsOneWidget);
 
     // L'expéditeur garde son document : lecture sans téléchargement.
     final key = LocalCache.messageMediaKey(sent.id);
@@ -90,7 +92,11 @@ void main() {
     late ChatMessage m;
     final deps = await _openBob(tester, before: (d) => m = d.messaging.receiveDocument('conv-bob'));
     final key = LocalCache.messageMediaKey(m.id);
-    expect(find.textContaining('2,4 Mo'), findsOneWidget);
+    expect(
+      find.text('PDF · 2,4 Mo'),
+      findsOneWidget,
+      reason: 'plus de « toucher pour télécharger »',
+    );
     expect(deps.messaging.documentDownloads, isEmpty, reason: 'jamais téléchargé d’office');
     await _tap(tester, 'document.download.$key');
     expect(deps.messaging.documentDownloads, [m.mediaPath]);

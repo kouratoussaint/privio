@@ -173,7 +173,12 @@ void main() {
     };
     await _start(tester, deps);
     expect(find.byKey(const Key('update.banner')), findsOneWidget);
-    expect(find.text('Une nouvelle version de Privio est disponible.'), findsOneWidget);
+    expect(
+      find.text('Nouvelle version'),
+      findsOneWidget,
+      reason: 'bandeau sur une ligne (lot 7.8)',
+    );
+    expect(find.bySemanticsLabel('Une nouvelle version de Privio est disponible.'), findsOneWidget);
     expect(find.byKey(const Key('update.required')), findsNothing);
     await tester.tap(find.byKey(const Key('update.banner.open')));
     await tester.pumpAndSettle();
@@ -212,7 +217,7 @@ void main() {
     expect(find.byKey(const Key('update.required')), findsOneWidget);
     expect(find.text('Mettez Privio à jour'), findsOneWidget);
     expect(find.textContaining('pas encore disponible'), findsOneWidget);
-    expect(find.text('Version installée : 0.1.0+60'), findsOneWidget);
+    expect(find.text('Version installée : 0.1.0 (60)'), findsOneWidget);
     expect(find.byKey(const Key('update.required.open')), findsNothing);
     // L'application dessous ne répond plus.
     await tester.tap(_tab('Paramètres'), warnIfMissed: false);

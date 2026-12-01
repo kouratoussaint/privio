@@ -510,6 +510,13 @@ class FakeLocalFlags implements LocalFlags {
 
   @override
   Future<String> photoAutoDownload() async => autoPhoto;
+
+  /// Lot 7.8 : « Plus tard » mémorisé (« numéro:ms »).
+  String? updateLaterValue;
+  @override
+  Future<String?> updateLater() async => updateLaterValue;
+  @override
+  Future<void> setUpdateLater(String value) async => updateLaterValue = value;
   @override
   Future<void> setPhotoAutoDownload(String value) async => autoPhoto = value;
   @override
@@ -3067,6 +3074,11 @@ class FakeUpdateService implements UpdateService {
   @override
   Future<bool> canInstall() async => allowed;
 
+  /// Lot 7.8 : numéros passés à [cleanup].
+  final List<int> cleaned = [];
+  @override
+  Future<void> cleanup(int installedBuild) async => cleaned.add(installedBuild);
+
   @override
   Future<void> openInstallSettings() async => settingsOpened++;
 
@@ -3084,7 +3096,7 @@ UpdateManifest testManifest({int build = 105, int min = 0}) {
       ReleaseNote(
         title: title,
         added: ['Privio vérifie à chaque ouverture s’il existe une nouvelle version.'],
-        improved: ['Réglages : « À propos de Privio ».'],
+        improved: ['Paramètres : « À propos de Privio ».'],
         fixed: ['Lecture des vidéos sur Android 7.'],
       ),
     ],

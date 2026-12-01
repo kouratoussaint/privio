@@ -19,6 +19,17 @@ String frenchSpacing(String text) => text
     .replaceAllMapped(RegExp(r' ([:;!?\u00BB])'), (m) => '\u202F${m[1]}')
     .replaceAll('\u00AB ', '\u00AB\u202F');
 
+/// Lot 7.8 : « 0.1.0+105 » → « 0.1.0 (105) ».
+String displayVersion(String name) {
+  final i = name.indexOf('+');
+  return i < 0 ? name : '${name.substring(0, i)} (${name.substring(i + 1)})';
+}
+
+/// Lot 7.8 : « Version du 30 novembre 2026 », ou « Version 0.1.0 (105) » sans date.
+String releaseLabel(AppRelease r) => r.publishedAt == null
+    ? L.t.majVersion(displayVersion(r.name))
+    : L.t.majVersionDu(DateFormat('d MMMM y', 'fr').format(r.publishedAt!.toLocal()));
+
 /// Notes de une ou plusieurs versions (la plus récente d'abord).
 class ReleaseNotesView extends StatelessWidget {
   const ReleaseNotesView({super.key, required this.releases, this.showVersions = false});
@@ -62,11 +73,7 @@ class ReleaseNotesView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: PrivioSpacing.m),
               child: Text(
-                [
-                  L.t.majVersion(r.name),
-                  if (r.publishedAt != null)
-                    DateFormat('d MMMM y', 'fr').format(r.publishedAt!.toLocal()),
-                ].join(' · '),
+                [releaseLabel(r), if (r.publishedAt != null) displayVersion(r.name)].join(' · '),
                 style: theme.textTheme.labelLarge?.copyWith(color: p.accentText),
               ),
             ),
@@ -80,6 +87,44 @@ class ReleaseNotesView extends StatelessWidget {
               section(L.t.majAmeliorations, Icons.auto_awesome_outlined, n.improved),
             if (n.fixed.isNotEmpty) section(L.t.majCorrections, Icons.build_outlined, n.fixed),
           ],
+        ],
+      ],
+    );
+  }
+}
+
+/// Lot 7.8 : notes des versions manquées ; seule la plus récente est ouverte, les autres
+/// derrière « Voir les versions précédentes ».
+class ReleaseChangesView extends StatefulWidget {
+  const ReleaseChangesView({super.key, required this.releases});
+
+  /// La plus récente d'abord.
+  final List<AppRelease> releases;
+
+  @override
+  State<ReleaseChangesView> createState() => _ReleaseChangesViewState();
+}
+
+class _ReleaseChangesViewState extends State<ReleaseChangesView> {
+  bool _older = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final rest = widget.releases.skip(1).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ReleaseNotesView(releases: widget.releases.take(1).toList()),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: PrivioSpacing.xs),
+          TextButton.icon(
+            key: const Key('update.older'),
+            onPressed: () => setState(() => _older = !_older),
+            icon: Icon(_older ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            label: Text(_older ? L.t.majMasquerPrecedentes : L.t.majVoirPrecedentes(rest.length)),
+          ),
+          if (_older) ReleaseNotesView(releases: rest, showVersions: true),
         ],
       ],
     );
@@ -213,7 +258,8 @@ class UpdatePromptSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final p = PrivioPalette.of(context);
-    final dismiss = ref.read(updatePromptDismissedProvider.notifier).dismiss;
+    void dismiss() =>
+        unawaited(ref.read(updatePromptDismissedProvider.notifier).dismiss(release.build));
     return Material(
       color: Colors.black54,
       child: SafeArea(
@@ -240,14 +286,25 @@ class UpdatePromptSheet extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: PrivioSpacing.xs),
-                    Text(
-                      L.t.majVersion(release.name),
+                    Text.rich(
                       key: const Key('update.prompt.version'),
-                      style: theme.textTheme.bodySmall,
+                      TextSpan(
+                        text: releaseLabel(release),
+                        style: theme.textTheme.bodyMedium,
+                        children: [
+                          if (release.publishedAt != null)
+                            TextSpan(
+                              text: ' · ${displayVersion(release.name)}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                     Flexible(
                       child: SingleChildScrollView(
-                        child: ReleaseNotesView(releases: changes.isEmpty ? [release] : changes),
+                        child: ReleaseChangesView(releases: changes.isEmpty ? [release] : changes),
                       ),
                     ),
                     const SizedBox(height: PrivioSpacing.l),

@@ -26,6 +26,13 @@ import 'photo_widgets.dart' show kPhotoBubbleWidth, documentQuotaSheetText;
 String documentQuotaText(PhotoQuota q) => documentQuotaSheetText(q);
 
 /// Document dans une bulle (message envoyé, reçu ou en attente d'envoi).
+/// Nom affiché dans la bulle, sans l'extension .pdf déjà dite par la pastille et les détails
+/// (lot 7.8). Le nom complet reste lu par le lecteur d'écran.
+String documentDisplayName(String name) {
+  final stem = name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '');
+  return stem.isEmpty ? name : stem;
+}
+
 class DocumentMessageContent extends ConsumerWidget {
   const DocumentMessageContent({
     super.key,
@@ -102,13 +109,13 @@ class DocumentMessageContent extends ConsumerWidget {
       hint = L.t.telecharger;
       onTap = download;
     }
-    final details = [
-      'PDF',
-      if (sizeBytes != null) formatBytes(sizeBytes!),
-      if (!here && pendingId == null && !failedPending) L.t.toucherPourTelecharger,
-    ].join(' · ');
+    // Lot 7.8 : une ligne de détails, l'icône suffit pour télécharger.
+    final details = ['PDF', if (sizeBytes != null) formatBytes(sizeBytes!)].join(' · ');
     return Semantics(
-      label: '${L.t.document} : $name, $details',
+      label: [
+        '${L.t.document} : $name, $details',
+        if (!here && pendingId == null && !failedPending) L.t.toucherPourTelecharger,
+      ].join(', '),
       button: onTap != null,
       onTapHint: hint,
       onTap: onTap,
@@ -154,7 +161,7 @@ class DocumentMessageContent extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name,
+                        documentDisplayName(name),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -163,7 +170,12 @@ class DocumentMessageContent extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(details, style: theme.textTheme.bodySmall?.copyWith(color: meta)),
+                      Text(
+                        details,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: meta),
+                      ),
                     ],
                   ),
                 ),
@@ -288,6 +300,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final p = PrivioPalette.of(context);
     final width = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
         .round()
         .clamp(400, 1600);
@@ -304,7 +317,13 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(color: p.onHeader),
+            ),
+            // Lot 7.8 : sous-titre lisible sur la barre violette.
             Text(
               [
                 if (_pages > 0) L.t.pageSur(_current + 1, _pages),
@@ -312,7 +331,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                   DateFormat('d MMM, HH:mm', 'fr').format(widget.sentAt!.toLocal()),
               ].join(' · '),
               key: const Key('document.viewer.page'),
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(color: p.onHeaderMuted),
             ),
           ],
         ),

@@ -511,3 +511,9 @@ Dans la barre d'écriture, un trombone remplace l'icône appareil photo. Il ouvr
 galerie, Document PDF, chacune avec ce qui reste aujourd'hui, grisée si la limite est
 atteinte ou si la console l'a coupée (raison affichée). Le message vocal reste au bouton
 micro (ADR-061).
+
+## Amendement 40 — Retouches documents et mises à jour (1er décembre 2026, lot 7.8)
+Visionneuse PDF lisible, « 3 pages » au pluriel, bulle document plus compacte (nom sans
+« .pdf », détails sur une ligne). Fenêtre de mise à jour datée (« Version du 30 novembre
+2026 »), anciennes versions repliées, « Plus tard » mémorisé 24 h pour la même version,
+bandeau sur une ligne, APK des versions installées effacés du téléphone (ADR-062).

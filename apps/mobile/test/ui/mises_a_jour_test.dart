@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:privio/app.dart';
 import 'package:privio/core/errors/app_failure.dart';
 import 'package:privio/data/services/device_services.dart' show NetKind;
+import 'package:privio/data/services/update_service.dart' show downloadedBuildOf;
 import 'package:privio/domain/models/account.dart';
 import 'package:privio/domain/models/app_release.dart';
 import 'package:privio/ui/features/home/home_shell.dart' show PrivioNavBar;
@@ -51,17 +52,27 @@ void main() {
     await _start(tester, deps);
     expect(deps.updates.fetches, 1, reason: 'vérifiée à l’ouverture');
     expect(find.byKey(const Key('update.prompt')), findsOneWidget);
-    expect(find.text('Version 0.1.0+105'), findsOneWidget);
+    // Lot 7.8 : version datée, numéro en petit.
+    expect(find.textContaining('Version du 30 novembre 2026'), findsOneWidget);
+    expect(find.textContaining('0.1.0 (105)'), findsOneWidget);
     expect(find.text('Mises à jour dans l’application'), findsOneWidget);
-    expect(find.text('Ajouts'), findsWidgets);
-    expect(find.text('Améliorations'), findsWidgets);
-    expect(find.text('Corrections'), findsWidgets);
+    expect(find.text('Ajouts'), findsOneWidget);
+    expect(find.text('Améliorations'), findsOneWidget);
+    expect(find.text('Corrections'), findsOneWidget);
+    expect(find.textContaining('Mettre à jour (45'), findsOneWidget);
+    // Lot 7.8 : les versions manquées plus anciennes sont repliées.
+    expect(find.textContaining('Documents PDF'), findsNothing);
+    expect(find.text('Voir les versions précédentes (1)'), findsOneWidget);
+    await _tap(tester, 'update.older');
     expect(find.textContaining('Documents PDF'), findsOneWidget, reason: 'versions manquées');
     expect(find.textContaining('Vidéos'), findsNothing, reason: 'déjà installée (40 < 100)');
-    expect(find.textContaining('Mettre à jour (45'), findsOneWidget);
+    expect(find.text('Masquer les versions précédentes'), findsOneWidget);
+    expect(deps.updates.cleaned, [100], reason: 'APK des versions installées effacés');
 
+    await tester.ensureVisible(find.byKey(const Key('update.later')));
     await _tap(tester, 'update.later');
     expect(find.byKey(const Key('update.prompt')), findsNothing);
+    expect(deps.flags.updateLaterValue, startsWith('105:'), reason: '« Plus tard » mémorisé');
     // Le bandeau reste ; « Mettre à jour » rouvre la fenêtre.
     expect(find.byKey(const Key('update.banner')), findsOneWidget);
     await _tap(tester, 'update.banner.open');
@@ -161,7 +172,9 @@ void main() {
     expect(find.text('Cette mise à jour n’existe pas pour votre téléphone.'), findsOneWidget);
   });
 
-  testWidgets('Réglages → À propos : version, recherche, nouveautés des versions', (tester) async {
+  testWidgets('Paramètres → À propos : version, recherche, nouveautés des versions', (
+    tester,
+  ) async {
     final deps = _deps(version: '0.1.0+105', manifest: testManifest());
     await _start(tester, deps);
     await tester.tap(
@@ -169,7 +182,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await openSettingsEntry(tester, 'settings.app_about');
-    expect(find.text('Version 0.1.0+105'), findsWidgets);
+    expect(find.text('Version 0.1.0 (105)'), findsWidgets);
     expect(find.text('Privio est à jour.'), findsOneWidget);
     expect(find.text('Documents PDF'), findsOneWidget);
     expect(find.text('Vidéos'), findsOneWidget);
@@ -208,5 +221,38 @@ void main() {
     expect(m.latest.notes.single.added.single, startsWith('Envoyer'));
     expect([for (final r in m.since(100)) r.build], [110, 105]);
     expect(frenchSpacing('Envoyer : vite ! « oui »'), 'Envoyer : vite ! « oui »');
+  });
+
+  testWidgets('lot 7.8 : « Plus tard » écarte la fenêtre 24 h pour cette version', (tester) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    const hour = 3600 * 1000;
+    // Écartée il y a 1 h pour la version 105 : pas de fenêtre, le bandeau reste.
+    var deps = _deps(manifest: testManifest())..flags.updateLaterValue = '105:${now - hour}';
+    await _start(tester, deps);
+    expect(find.byKey(const Key('update.prompt')), findsNothing);
+    expect(find.byKey(const Key('update.banner')), findsOneWidget);
+    expect(find.text('Nouvelle version'), findsOneWidget, reason: 'bandeau sur une ligne');
+    await _tap(tester, 'update.banner.open');
+    expect(find.byKey(const Key('update.prompt')), findsOneWidget, reason: 'rouverte au toucher');
+
+    // Écartée il y a 25 h : la fenêtre revient.
+    await tester.pumpWidget(const SizedBox());
+    deps = _deps(manifest: testManifest())..flags.updateLaterValue = '105:${now - 25 * hour}';
+    await _start(tester, deps);
+    expect(find.byKey(const Key('update.prompt')), findsOneWidget);
+
+    // Écartée pour une version plus ancienne : la nouvelle s'affiche tout de suite.
+    await tester.pumpWidget(const SizedBox());
+    deps = _deps(manifest: testManifest())..flags.updateLaterValue = '104:$now';
+    await _start(tester, deps);
+    expect(find.byKey(const Key('update.prompt')), findsOneWidget);
+  });
+
+  test('lot 7.8 : numéro des APK téléchargés, version affichée', () {
+    expect(downloadedBuildOf('privio-105-arm64.apk'), 105);
+    expect(downloadedBuildOf('privio-98-32bits.apk.part'), 98);
+    expect(downloadedBuildOf('autre.apk'), isNull);
+    expect(displayVersion('0.1.0+105'), '0.1.0 (105)');
+    expect(displayVersion('dev'), 'dev');
   });
 }

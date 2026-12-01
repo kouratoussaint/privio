@@ -62,7 +62,21 @@ class UpdateBanner extends ConsumerWidget {
                     children: [
                       Icon(Icons.system_update_rounded, color: p.accentText),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(L.t.majDisponible, style: theme.textTheme.bodyMedium)),
+                      // Lot 7.8 : une seule ligne ; le lecteur d'écran lit la phrase entière.
+                      Expanded(
+                        child: Semantics(
+                          label: L.t.majDisponible,
+                          excludeSemantics: true,
+                          child: Text(
+                            L.t.majBandeau,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
                       if (update.release != null || update.url.isNotEmpty)
                         TextButton(
                           key: const Key('update.banner.open'),
@@ -119,7 +133,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
         if (DateTime.now().difference(_paused) >= _reopenAfter &&
             !ref.read(updateControllerProvider).busy) {
           ref.invalidate(updateManifestProvider);
-          ref.read(updatePromptDismissedProvider.notifier).reopen();
+          ref.read(updatePromptDismissedProvider.notifier).resume();
         }
       },
     );
@@ -149,10 +163,16 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
     }
     final release = update.release;
     final run = ref.watch(updateControllerProvider);
+    ref.watch(updatePromptDismissedProvider);
+    final later = ref.watch(updateLaterProvider);
     final show =
         release != null &&
         update.level == UpdateLevel.recommended &&
-        (!ref.watch(updatePromptDismissedProvider) || run.busy);
+        !later.isLoading &&
+        (run.busy ||
+            ref
+                .read(updatePromptDismissedProvider.notifier)
+                .shows(release.build, later.value, DateTime.now()));
     if (!show) return child;
     return Stack(
       children: [
@@ -208,7 +228,7 @@ class _UpdateRequiredView extends ConsumerWidget {
               ),
               const SizedBox(height: PrivioSpacing.s),
               Text(
-                L.t.majVersionInstallee(version),
+                L.t.majVersionInstallee(displayVersion(version)),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -216,7 +236,7 @@ class _UpdateRequiredView extends ConsumerWidget {
               const SizedBox(height: PrivioSpacing.xl),
               // Lot 6.4 : version publiée sur le canal → notes et installation depuis Privio.
               if (update.release case final release?) ...[
-                ReleaseNotesView(releases: update.changes.isEmpty ? [release] : update.changes),
+                ReleaseChangesView(releases: update.changes.isEmpty ? [release] : update.changes),
                 const SizedBox(height: PrivioSpacing.l),
                 UpdateActions(release: release),
               ] else if (url.isNotEmpty)

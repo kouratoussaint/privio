@@ -15,6 +15,7 @@ import '../../../state/session_controller.dart';
 import '../../core/widgets/avatar.dart';
 import '../../core/widgets/brand_scaffold.dart';
 import '../../core/widgets/settings_card.dart';
+import '../../core/widgets/update_widgets.dart' show displayVersion;
 import 'my_profile_screen.dart';
 import 'about_screen.dart';
 import 'appearance_screen.dart';
@@ -237,8 +238,8 @@ class SettingsTab extends ConsumerWidget {
                     leading: Icon(Icons.info_outline_rounded, color: p.accentText),
                     title: Text(L.t.aProposDePrivio),
                     subtitle: Text(switch (ref.watch(appUpdateProvider).release) {
-                      final r? => L.t.majDisponibleVersion(r.name),
-                      null => L.t.majVersion(ref.watch(appVersionProvider)),
+                      final r? => L.t.majDisponibleVersion(displayVersion(r.name)),
+                      null => L.t.majVersion(displayVersion(ref.watch(appVersionProvider))),
                     }),
                     trailing: Icon(Icons.chevron_right, color: secondary),
                     onTap: () => Navigator.of(

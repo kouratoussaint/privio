@@ -39,6 +39,16 @@ abstract interface class UpdateService {
 
   /// Ouvre l'installateur d'Android.
   Future<void> install(String path);
+
+  /// Lot 7.8 : efface les APK téléchargés d'une version déjà installée (ou plus ancienne),
+  /// une fois Privio relancé dans sa nouvelle version.
+  Future<void> cleanup(int installedBuild);
+}
+
+/// Numéro de version d'un fichier téléchargé (« privio-105-arm64.apk » → 105).
+int? downloadedBuildOf(String fileName) {
+  final m = RegExp(r'^privio-(\d+)-[a-z0-9]+\.apk(\.part)?$').firstMatch(fileName);
+  return m == null ? null : int.parse(m[1]!);
 }
 
 /// Sans canal (développement, tests, configuration absente) : jamais de mise à jour.
@@ -62,6 +72,8 @@ class NoUpdateService implements UpdateService {
   Future<void> openInstallSettings() async {}
   @override
   Future<void> install(String path) async {}
+  @override
+  Future<void> cleanup(int installedBuild) async {}
 }
 
 /// Téléchargement interrompu par la personne.
@@ -218,6 +230,18 @@ class DeviceUpdateService implements UpdateService {
       await _channel.invokeMethod<Object?>('openInstallSettings');
     } on PlatformException {
       // Réglage introuvable : la personne le cherchera elle-même (texte d'aide affiché).
+    }
+  }
+
+  @override
+  Future<void> cleanup(int installedBuild) async {
+    final dir = Directory('${(await getTemporaryDirectory()).path}/privio_update');
+    if (!await dir.exists()) return;
+    await for (final f in dir.list()) {
+      final build = downloadedBuildOf(f.uri.pathSegments.last);
+      if (f is File && build != null && build <= installedBuild) {
+        await f.delete().catchError((Object _) => f);
+      }
     }
   }
 

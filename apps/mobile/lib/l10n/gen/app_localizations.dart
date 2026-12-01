@@ -8659,8 +8659,8 @@ abstract class AppLocalizations {
   /// Écran : ui/features/conversations/document_widgets.dart
   ///
   /// In fr, this message translates to:
-  /// **'PDF · {taille} · {pages} page(s)'**
-  String documentInfo(Object taille, Object pages);
+  /// **'PDF · {taille} · {pages, plural, =1{1 page} other{{pages} pages}}'**
+  String documentInfo(Object taille, int pages);
 
   /// Écran : ui/features/conversations/document_widgets.dart
   ///
@@ -8991,6 +8991,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vidéos de {secondes} s au plus.'**
   String limiteVideos(Object secondes);
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Version du {date}'**
+  String majVersionDu(Object date);
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les versions précédentes ({n})'**
+  String majVoirPrecedentes(Object n);
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer les versions précédentes'**
+  String get majMasquerPrecedentes;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle version'**
+  String get majBandeau;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

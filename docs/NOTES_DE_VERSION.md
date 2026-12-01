@@ -14,6 +14,16 @@ disponible (lot 6.4, ADR-060). À chaque livraison, ajouter une entrée **en hau
 Chaque version verte de la CI sur `main` est publiée automatiquement si l'application a
 changé ; la note reprend les entrées pas encore publiées.
 
+## Documents et mises à jour plus clairs
+### Améliorations
+- Les documents prennent moins de place dans la discussion et le nombre de pages est
+  bien écrit (« 3 pages »).
+- En lisant un document, le numéro de la page est lisible en haut de l'écran.
+- La fenêtre de mise à jour indique la date de la version ; les versions précédentes
+  sont repliées.
+- « Plus tard » est retenu une journée, même si vous fermez Privio.
+- Le fichier de mise à jour est effacé du téléphone une fois Privio mis à jour.
+
 ## Bouton « Joindre »
 ### Améliorations
 - Le trombone remplace l'appareil photo dans la barre d'écriture : il ouvre « Joindre »

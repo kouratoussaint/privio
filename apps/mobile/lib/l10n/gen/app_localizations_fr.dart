@@ -5137,8 +5137,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get envoyerDocument => 'Envoyer un document';
 
   @override
-  String documentInfo(Object taille, Object pages) {
-    return 'PDF · $taille · $pages page(s)';
+  String documentInfo(Object taille, int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '1 page',
+    );
+    return 'PDF · $taille · $_temp0';
   }
 
   @override
@@ -5340,4 +5346,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String limiteVideos(Object secondes) {
     return 'Vidéos de $secondes s au plus.';
   }
+
+  @override
+  String majVersionDu(Object date) {
+    return 'Version du $date';
+  }
+
+  @override
+  String majVoirPrecedentes(Object n) {
+    return 'Voir les versions précédentes ($n)';
+  }
+
+  @override
+  String get majMasquerPrecedentes => 'Masquer les versions précédentes';
+
+  @override
+  String get majBandeau => 'Nouvelle version';
 }
