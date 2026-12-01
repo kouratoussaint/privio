@@ -523,3 +523,9 @@ Les bibliothèques natives sont compressées dans l'APK : environ 24 Mo à tél�
 lieu de 45 (arm64), pour l'installation comme pour chaque mise à jour. Contrepartie :
 environ 17 Mo de plus dans le téléphone. Pas de réduction R8 ni de retouche des sons et
 polices pour l'instant (ADR-063).
+
+## Amendement 42 — Vidéos : passage choisi, envoi annulable (1er décembre 2026, lot 7.9)
+Une vidéo plus longue que la durée permise n'est plus coupée au début : la personne fait
+glisser un cadre pour choisir le passage à envoyer. Pendant l'envoi, un bouton ✕ l'annule ;
+la vidéo est aussitôt rendue au compteur du jour (nouvelle étape « abort » de video-send,
+sans migration) (ADR-064).

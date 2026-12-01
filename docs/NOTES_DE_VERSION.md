@@ -14,6 +14,13 @@ disponible (lot 6.4, ADR-060). À chaque livraison, ajouter une entrée **en hau
 Chaque version verte de la CI sur `main` est publiée automatiquement si l'application a
 changé ; la note reprend les entrées pas encore publiées.
 
+## Vidéos : choisir le passage, annuler l'envoi
+### Ajouts
+- Vidéo trop longue : faites glisser le cadre pour choisir le passage à envoyer, au lieu
+  de garder seulement le début.
+- Pendant l'envoi d'une vidéo, touchez ✕ pour l'annuler : elle ne compte pas dans votre
+  limite du jour.
+
 ## Privio plus léger
 ### Améliorations
 - Privio pèse environ deux fois moins à télécharger : les mises à jour consomment moins

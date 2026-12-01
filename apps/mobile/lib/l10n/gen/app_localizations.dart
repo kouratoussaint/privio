@@ -8560,12 +8560,6 @@ abstract class AppLocalizations {
   /// **'{duree} · {taille} après allègement'**
   String videoInfoEnvoi(Object duree, Object taille);
 
-  /// Écran : ui/features/conversations/video_widgets.dart
-  ///
-  /// In fr, this message translates to:
-  /// **'Vidéo trop longue : seules les {secondes} premières secondes seront envoyées.'**
-  String videoCoupee(Object secondes);
-
   /// Écran : core/errors/app_failure.dart
   ///
   /// In fr, this message translates to:
@@ -9015,6 +9009,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nouvelle version'**
   String get majBandeau;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir le passage'**
+  String get choisirPassage;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéo trop longue : faites glisser le cadre pour choisir les {secondes} secondes à envoyer.'**
+  String choisirPassageAide(Object secondes);
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'De {debut} à {fin}'**
+  String passageDeA(Object debut, Object fin);
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'sur {duree}'**
+  String surDuree(Object duree);
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Passage de {debut} à {fin} de la vidéo.'**
+  String videoPassage(Object debut, Object fin);
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler l’envoi'**
+  String get annulerEnvoiVideo;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoi de la vidéo annulé. Elle ne compte pas dans votre limite du jour.'**
+  String get envoiVideoAnnule;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

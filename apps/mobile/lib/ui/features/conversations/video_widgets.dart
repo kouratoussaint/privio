@@ -191,6 +191,32 @@ class VideoMessageContent extends ConsumerWidget {
                           text: formatVideoDuration(durationMs),
                         ),
                       ),
+                      // Lot 7.9 (ADR-064) : annuler l'envoi ; la vidéo est rendue au compteur.
+                      if (pendingId != null)
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: Semantics(
+                            button: true,
+                            label: L.t.annulerEnvoiVideo,
+                            excludeSemantics: true,
+                            child: IconButton(
+                              key: Key('video.cancel.$pendingId'),
+                              tooltip: L.t.annulerEnvoiVideo,
+                              style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                              icon: const Icon(Icons.close_rounded, color: Colors.white),
+                              onPressed: () {
+                                final messenger = ScaffoldMessenger.maybeOf(context);
+                                unawaited(
+                                  ref.read(outboxProvider.notifier).cancelVideo(pendingId!),
+                                );
+                                messenger
+                                  ?..hideCurrentSnackBar()
+                                  ..showSnackBar(SnackBar(content: Text(L.t.envoiVideoAnnule)));
+                              },
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -287,12 +313,18 @@ Future<PreparedVideo?> showVideoPreparation(
   required String path,
   required int maxSeconds,
   required int maxBytes,
+  int startMs = 0,
 }) {
   return showDialog<PreparedVideo>(
     context: context,
     barrierDismissible: false,
-    builder: (_) =>
-        _PreparingDialog(service: service, path: path, maxSeconds: maxSeconds, maxBytes: maxBytes),
+    builder: (_) => _PreparingDialog(
+      service: service,
+      path: path,
+      maxSeconds: maxSeconds,
+      maxBytes: maxBytes,
+      startMs: startMs,
+    ),
   );
 }
 
@@ -302,12 +334,14 @@ class _PreparingDialog extends StatefulWidget {
     required this.path,
     required this.maxSeconds,
     required this.maxBytes,
+    this.startMs = 0,
   });
 
   final VideoService service;
   final String path;
   final int maxSeconds;
   final int maxBytes;
+  final int startMs;
 
   @override
   State<_PreparingDialog> createState() => _PreparingDialogState();
@@ -330,6 +364,7 @@ class _PreparingDialogState extends State<_PreparingDialog> {
         widget.path,
         maxSeconds: widget.maxSeconds,
         maxBytes: widget.maxBytes,
+        startMs: widget.startMs,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
         },
@@ -378,6 +413,272 @@ class _PreparingDialogState extends State<_PreparingDialog> {
   }
 }
 
+/// Lot 7.9 : aperçu du passage choisi (remplacé dans les tests).
+typedef VideoSegmentPreviewBuilder = Widget Function(File file, int startMs, int endMs);
+final videoSegmentPreviewProvider = Provider<VideoSegmentPreviewBuilder>(
+  (ref) =>
+      (file, startMs, endMs) => _SegmentPreview(file: file, startMs: startMs, endMs: endMs),
+);
+
+/// Lot 7.9 (ADR-064) — vidéo plus longue que la durée permise : la personne fait glisser un
+/// cadre de [maxSeconds] le long de la vidéo ; l'aperçu lit le passage en boucle. Renvoie
+/// le début du passage (ms), ou null si la personne renonce.
+class VideoSegmentScreen extends ConsumerStatefulWidget {
+  const VideoSegmentScreen({
+    super.key,
+    required this.path,
+    required this.durationMs,
+    required this.maxSeconds,
+  });
+
+  final String path;
+  final int durationMs;
+  final int maxSeconds;
+
+  @override
+  ConsumerState<VideoSegmentScreen> createState() => _VideoSegmentScreenState();
+}
+
+class _VideoSegmentScreenState extends ConsumerState<VideoSegmentScreen> {
+  /// Début affiché (suit le doigt) et début lu par l'aperçu (mis à jour au lâcher).
+  int _start = 0;
+  int _previewStart = 0;
+
+  int get _window => widget.maxSeconds * 1000;
+  int get _maxStart => (widget.durationMs - _window).clamp(0, widget.durationMs);
+
+  void _move(int start, {bool commit = false}) {
+    final next = start.clamp(0, _maxStart);
+    setState(() {
+      _start = commit ? ((next / 1000).round() * 1000).clamp(0, _maxStart) : next;
+      if (commit) _previewStart = _start;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PrivioPalette.of(context);
+    String label(int start) {
+      final from = start.clamp(0, _maxStart);
+      return L.t.passageDeA(formatVideoDuration(from), formatVideoDuration(from + _window));
+    }
+
+    final range = label(_start);
+    return Scaffold(
+      key: const Key('video.segment'),
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text(L.t.choisirPassage),
+      ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Center(
+                child: ref.watch(videoSegmentPreviewProvider)(
+                  File(widget.path),
+                  _previewStart,
+                  _previewStart + _window,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PrivioSpacing.l,
+                PrivioSpacing.m,
+                PrivioSpacing.l,
+                0,
+              ),
+              child: Text(
+                L.t.choisirPassageAide(widget.maxSeconds),
+                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(PrivioSpacing.l),
+              child: LayoutBuilder(
+                builder: (_, box) {
+                  final w = box.maxWidth;
+                  final total = widget.durationMs <= 0 ? 1 : widget.durationMs;
+                  final left = w * _start / total;
+                  final width = (w * _window / total).clamp(24.0, w);
+                  return Semantics(
+                    slider: true,
+                    label: L.t.choisirPassage,
+                    value: range,
+                    increasedValue: label(_start + 5000),
+                    decreasedValue: label(_start - 5000),
+                    onIncrease: () => _move(_start + 5000, commit: true),
+                    onDecrease: () => _move(_start - 5000, commit: true),
+                    child: GestureDetector(
+                      key: const Key('video.segment.track'),
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (d) => _move(
+                        ((d.localPosition.dx / w) * total - _window / 2).round(),
+                        commit: true,
+                      ),
+                      onHorizontalDragUpdate: (d) =>
+                          _move(_start + (d.delta.dx / w * total).round()),
+                      onHorizontalDragEnd: (_) => _move(_start, commit: true),
+                      child: SizedBox(
+                        height: 48,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              top: 12,
+                              bottom: 12,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: Colors.white24,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: left.clamp(0.0, w - width),
+                              width: width,
+                              top: 0,
+                              bottom: 0,
+                              child: DecoratedBox(
+                                key: const Key('video.segment.window'),
+                                decoration: BoxDecoration(
+                                  color: p.accentText.withValues(alpha: 0.35),
+                                  border: Border.all(color: p.accentText, width: 3),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.l),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      range,
+                      key: const Key('video.segment.range'),
+                      style: theme.textTheme.titleMedium?.copyWith(color: Colors.white),
+                    ),
+                  ),
+                  Text(
+                    L.t.surDuree(formatVideoDuration(widget.durationMs)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(PrivioSpacing.l),
+              child: FilledButton(
+                key: const Key('video.segment.next'),
+                onPressed: () => Navigator.of(context).pop(_start),
+                child: Text(L.t.continuer),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lecture en boucle du passage [startMs]–[endMs] de la vidéo d'origine.
+class _SegmentPreview extends StatefulWidget {
+  const _SegmentPreview({required this.file, required this.startMs, required this.endMs});
+
+  final File file;
+  final int startMs;
+  final int endMs;
+
+  @override
+  State<_SegmentPreview> createState() => _SegmentPreviewState();
+}
+
+class _SegmentPreviewState extends State<_SegmentPreview> {
+  late final VideoPlayerController _c = VideoPlayerController.file(
+    widget.file,
+    videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+  );
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_loop);
+    unawaited(
+      _c
+          .initialize()
+          .then((_) async {
+            if (!mounted) return;
+            await _c.seekTo(Duration(milliseconds: widget.startMs));
+            await _c.play();
+            setState(() {});
+          })
+          .catchError((Object _) {
+            if (mounted) setState(() => _failed = true);
+          }),
+    );
+  }
+
+  /// Fin du passage : retour à son début.
+  void _loop() {
+    final v = _c.value;
+    if (v.isInitialized && v.isPlaying && v.position.inMilliseconds >= widget.endMs) {
+      unawaited(_c.seekTo(Duration(milliseconds: widget.startMs)));
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(_SegmentPreview old) {
+    super.didUpdateWidget(old);
+    if (old.startMs != widget.startMs && _c.value.isInitialized) {
+      unawaited(_c.seekTo(Duration(milliseconds: widget.startMs)).then((_) => _c.play()));
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.removeListener(_loop);
+    unawaited(_c.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return Text(L.t.videoIllisible, style: const TextStyle(color: Colors.white70));
+    }
+    final v = _c.value;
+    if (!v.isInitialized) return const _Spinner();
+    return GestureDetector(
+      onTap: () => v.isPlaying ? _c.pause() : _c.play(),
+      child: AspectRatio(
+        aspectRatio: v.aspectRatio,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            VideoPlayer(_c),
+            if (!v.isPlaying)
+              const _Badge(child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Aperçu avant envoi : première image, durée, taille, légende facultative. Renvoie la
 /// légende (éventuellement vide) si la personne envoie, null si elle renonce.
 class VideoComposeScreen extends ConsumerStatefulWidget {
@@ -416,7 +717,6 @@ class _VideoComposeScreenState extends ConsumerState<VideoComposeScreen> {
     final theme = Theme.of(context);
     final v = widget.video;
     final quota = widget.quota;
-    final seconds = ref.watch(messagingRulesProvider).value?.videoMaxSeconds ?? 60;
     return Scaffold(
       key: const Key('video.compose'),
       backgroundColor: Colors.black,
@@ -462,7 +762,10 @@ class _VideoComposeScreenState extends ConsumerState<VideoComposeScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: PrivioSpacing.xs),
                       child: Text(
-                        L.t.videoCoupee(seconds),
+                        L.t.videoPassage(
+                          formatVideoDuration(v.startMs),
+                          formatVideoDuration(v.startMs + v.durationMs),
+                        ),
                         key: const Key('video.compose.trimmed'),
                         style: theme.textTheme.bodySmall?.copyWith(color: Colors.amber.shade200),
                       ),

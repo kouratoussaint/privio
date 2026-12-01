@@ -167,9 +167,31 @@ class OutboxController extends Notifier<List<OutboxItem>> {
     _schedule();
   }
 
+  /// Lot 7.9 : envois de vidéo annulés par la personne (arrêtés entre deux morceaux).
+  final Set<String> _cancelled = {};
+
+  /// Lot 7.9 (ADR-064) : annule l'envoi d'une vidéo ; la bulle disparaît aussitôt, le
+  /// serveur libère la réservation et rend la vidéo au compteur du jour.
+  Future<void> cancelVideo(String clientId) async {
+    _cancelled.add(clientId);
+    ref.read(mediaUploadProgressProvider.notifier).clear(clientId);
+    await discard(clientId);
+    await _abort(clientId);
+  }
+
+  Future<void> _abort(String clientId) async {
+    try {
+      await ref.read(messagingApiProvider).abortVideo(clientId);
+    } on Object {
+      // Réseau absent : la réservation expire seule (1 h) et la vidéo est rendue.
+    }
+    ref.invalidate(videoQuotaProvider);
+  }
+
   /// Envoie un message de la file. Réseau absent : il reste en attente (null).
   /// Refus du serveur : marqué en échec et l'erreur est relancée.
   Future<ChatMessage?> sendOne(OutboxItem item) async {
+    if (_cancelled.contains(item.clientId)) return null;
     try {
       final api = ref.read(messagingApiProvider);
       final ChatMessage sent;
@@ -272,6 +294,10 @@ class OutboxController extends Notifier<List<OutboxItem>> {
       _schedule();
       ref.read(offlineProvider.notifier).report(offline: false);
       return sent;
+    } on MediaUploadCancelled {
+      // Lot 7.9 : annulé pendant l'envoi ; la réservation a pu être prise entre-temps.
+      await _abort(item.clientId);
+      return null;
     } on Object catch (e) {
       if (_isNetwork(e)) {
         ref.read(offlineProvider.notifier).report(offline: true);
@@ -304,7 +330,10 @@ class OutboxController extends Notifier<List<OutboxItem>> {
         caption: item.body.isEmpty ? null : item.body,
         replyToId: item.replyToId,
         ttlSeconds: item.ttlSeconds,
-        onProgress: (p) => progress.set(item.clientId, p),
+        onProgress: (p) {
+          if (!_cancelled.contains(item.clientId)) progress.set(item.clientId, p);
+        },
+        cancelled: () => _cancelled.contains(item.clientId),
       );
     } finally {
       progress.clear(item.clientId);

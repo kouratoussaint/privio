@@ -5075,11 +5075,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String videoCoupee(Object secondes) {
-    return 'Vidéo trop longue : seules les $secondes premières secondes seront envoyées.';
-  }
-
-  @override
   String get videoIllisible =>
       'Cette vidéo ne peut pas être lue ou préparée. Essayez-en une autre.';
 
@@ -5362,4 +5357,34 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get majBandeau => 'Nouvelle version';
+
+  @override
+  String get choisirPassage => 'Choisir le passage';
+
+  @override
+  String choisirPassageAide(Object secondes) {
+    return 'Vidéo trop longue : faites glisser le cadre pour choisir les $secondes secondes à envoyer.';
+  }
+
+  @override
+  String passageDeA(Object debut, Object fin) {
+    return 'De $debut à $fin';
+  }
+
+  @override
+  String surDuree(Object duree) {
+    return 'sur $duree';
+  }
+
+  @override
+  String videoPassage(Object debut, Object fin) {
+    return 'Passage de $debut à $fin de la vidéo.';
+  }
+
+  @override
+  String get annulerEnvoiVideo => 'Annuler l’envoi';
+
+  @override
+  String get envoiVideoAnnule =>
+      'Envoi de la vidéo annulé. Elle ne compte pas dans votre limite du jour.';
 }

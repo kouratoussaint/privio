@@ -772,7 +772,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   /// Lot 7.5 : choisir (filmer ou galerie), recompresser sur le téléphone (avec
-  /// avancement), aperçu avec légende, puis envoi.
+  /// avancement), aperçu avec légende, puis envoi. Lot 7.9 : passage choisi si la vidéo
+  /// est trop longue.
   Future<void> _pickVideo(PhotoSource source, PhotoQuota? quota, MessagingRules rules) async {
     final videos = ref.read(videoServiceProvider);
     final lock = ref.read(appLockProvider.notifier);
@@ -781,12 +782,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         () => videos.pick(source, maxSeconds: rules.videoMaxSeconds),
       );
       if (path == null || !mounted) return;
+      // Lot 7.9 : vidéo plus longue que la durée permise : la personne choisit le passage.
+      var startMs = 0;
+      final total = await videos.durationMs(path);
+      if (!mounted) return;
+      if (total != null && total > rules.videoMaxSeconds * 1000 + 500) {
+        final chosen = await Navigator.of(context).push<int>(
+          MaterialPageRoute(
+            builder: (_) => VideoSegmentScreen(
+              path: path,
+              durationMs: total,
+              maxSeconds: rules.videoMaxSeconds,
+            ),
+          ),
+        );
+        if (chosen == null) {
+          await videos.discard(path);
+          return;
+        }
+        if (!mounted) return;
+        startMs = chosen;
+      }
       final video = await showVideoPreparation(
         context,
         service: videos,
         path: path,
         maxSeconds: rules.videoMaxSeconds,
         maxBytes: rules.videoMaxBytes,
+        startMs: startMs,
       );
       if (video == null || !mounted) return;
       final caption = await Navigator.of(context).push<String>(

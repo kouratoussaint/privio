@@ -104,6 +104,25 @@ Deno.serve(async (req) => {
       return json(200, { index, bytes: bytes.byteLength });
     }
 
+    // ---------------------------------------------------------------- annulation
+    // Lot 7.9 (ADR-064) : la personne annule pendant l'envoi des morceaux. Seule SA
+    // réservation encore en cours est concernée ; la vidéo est rendue au compteur du jour
+    // tout de suite (au lieu d'attendre l'expiration d'une heure). Sans effet si l'envoi est
+    // déjà validé ou n'existe pas.
+    if (step === "abort") {
+      let path: string;
+      try {
+        path = await rpc<string>("video_upload_target", { p_client_msg_id: clientMsgId }, user);
+      } catch (e) {
+        if (e instanceof ApiError && e.code === "MEDIA_NOT_FOUND") return json(200, { state: "none" });
+        throw e;
+      }
+      await rpc("release_media_reservation", { p_path: path }, serviceHeaders());
+      const limits = await rpc<Limits>("video_limits", {}, serviceHeaders());
+      await removeParts(path, Math.ceil(limits.max_bytes / PART_BYTES)).catch(() => {});
+      return json(200, { state: "aborted" });
+    }
+
     if (!UUID.test(conversationId)) return fail("BODY_INVALID");
 
     // ---------------------------------------------------------------- réservation

@@ -2,7 +2,8 @@
 """Test bout à bout des vidéos (lot 7.5) contre un Supabase local COMPLET : envoi en morceaux
 par video-send, quota journalier (2), métadonnées retirées par le serveur (position GPS, titre,
 dates), aperçu nettoyé, lecture réservée, refus remboursés (fichier invalide, trop long),
-morceau manquant, idempotence, expiration et effacement physique (vidéo, aperçu, morceaux).
+morceau manquant, idempotence, annulation par la personne (lot 7.9), expiration et
+effacement physique (vidéo, aperçu, morceaux).
 
 Usage : video_e2e.py <API_URL> <CLÉ_PUBLIQUE> <JETON_A> <JETON_B> <CONVERSATION> <DB_URL>
 """
@@ -216,6 +217,29 @@ sql(f"update private.media_objects set created_at = now() - interval '2 hours' w
 sql("select private.purge_expired()")
 check(purge_and_wait("video-parts", f"{ABANDON}/%"), "envoi abandonné : morceaux effacés par media-purge")
 check(used(TA) == 0, "envoi abandonné : vidéo remboursée")
+
+# --- Lot 7.9 : envoi annulé par la personne : vidéo rendue tout de suite -------------
+cid3 = str(uuid.uuid4())
+sql("update private.video_quota_daily set used = 0")
+status, _ = call(TA, "start", conversation_id=CONV, client_msg_id=cid3, bytes=len(VIDEO))
+call(TA, "part", VIDEO[:16000], client_msg_id=cid3, index=0)
+CANCELLED = sql(f"select path from private.media_objects where client_msg_id = '{cid3}'")
+check(used(TA) == 1, "annulation : vidéo décomptée pendant l'envoi")
+status, body = call(TB, "abort", client_msg_id=cid3)
+check(status == 200 and body.get("state") == "none" and used(TA) == 1,
+      "annulation : impossible par une autre personne", f"{status} {body}")
+status, body = call(TA, "abort", client_msg_id=cid3)
+check(status == 200 and body.get("state") == "aborted", "annulation acceptée", f"{status} {body}")
+check(used(TA) == 0, "annulation : vidéo rendue au compteur immédiatement")
+check(count("video-parts", f"{CANCELLED}/%") == 0, "annulation : morceaux effacés aussitôt")
+status, body = call(TA, "part", VIDEO[16000:32000], client_msg_id=cid3, index=1)
+check(status != 200, "annulation : plus aucun morceau accepté", f"{status} {body}")
+status, body = call(TA, "finish", THUMB, conversation_id=CONV, client_msg_id=cid3, parts=1)
+check(status != 200, "annulation : la vidéo ne peut plus être publiée", f"{status} {body}")
+status, body = call(TA, "abort", client_msg_id=cid3)
+check(status == 200 and body.get("state") == "none", "annulation répétée : sans effet", f"{status} {body}")
+check(sql(f"select count(*) from public.messages where client_msg_id = '{cid3}'") == "0",
+      "annulation : aucun message créé")
 
 # --- Expiration et effacement physique ----------------------------------------------
 sql(f"update public.messages set sent_at = now() - interval '10 minutes', "

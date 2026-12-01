@@ -25,6 +25,7 @@ class PreparedVideo {
     required this.width,
     required this.height,
     this.trimmed = false,
+    this.startMs = 0,
   });
 
   final Uint8List bytes;
@@ -35,8 +36,11 @@ class PreparedVideo {
   final int width;
   final int height;
 
-  /// La vidéo d'origine était plus longue que la durée permise : seul le début part.
+  /// La vidéo d'origine était plus longue que la durée permise : seul un passage part.
   final bool trimmed;
+
+  /// Lot 7.9 : début du passage choisi dans la vidéo d'origine (ms).
+  final int startMs;
 }
 
 abstract interface class VideoService {
@@ -44,12 +48,20 @@ abstract interface class VideoService {
   /// Appareil photo : l'enregistrement s'arrête de lui-même à [maxSeconds].
   Future<String?> pick(PhotoSource source, {required int maxSeconds});
 
+  /// Lot 7.9 : durée de la vidéo choisie (ms), ou null si elle est illisible.
+  Future<int?> durationMs(String path);
+
+  /// Lot 7.9 : efface la vidéo choisie quand la personne renonce avant la préparation.
+  Future<void> discard(String path);
+
   /// Recompresse la vidéo (voir plus haut) ; [onProgress] de 0 à 1. Le fichier choisi est
   /// effacé ensuite. Erreurs : [FailureCode.videoUnreadable], [FailureCode.mediaTooLarge].
+  /// Lot 7.9 : seul le passage qui commence à [startMs] (durée [maxSeconds]) est gardé.
   Future<PreparedVideo> prepare(
     String path, {
     required int maxSeconds,
     required int maxBytes,
+    int startMs = 0,
     void Function(double progress)? onProgress,
   });
 
@@ -100,10 +112,28 @@ class DeviceVideoService implements VideoService {
   }
 
   @override
+  Future<int?> durationMs(String path) async {
+    try {
+      final info = await _probe(path);
+      if (info['hasVideo'] != true) return null;
+      return (info['durationMs'] as num?)?.toInt();
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> discard(String path) async {
+    final f = File(path);
+    if (await f.exists()) await f.delete().catchError((Object _) => f);
+  }
+
+  @override
   Future<PreparedVideo> prepare(
     String path, {
     required int maxSeconds,
     required int maxBytes,
+    int startMs = 0,
     void Function(double progress)? onProgress,
   }) async {
     final work = await _dir('privio_video');
@@ -116,7 +146,7 @@ class DeviceVideoService implements VideoService {
       final maxMs = maxSeconds * 1000;
       Uint8List? bytes;
       for (final (i, (short, bitrate)) in _steps.indexed) {
-        await _transcode(path, out.path, maxMs, short, bitrate, (p) {
+        await _transcode(path, out.path, maxMs, startMs, short, bitrate, (p) {
           // Chaque nouvel essai reprend la barre là où elle en est (plus lent, plus petit).
           onProgress?.call(((i + p) / (i + 1)).clamp(0.0, 0.99));
         });
@@ -140,6 +170,7 @@ class DeviceVideoService implements VideoService {
         width: (result['width'] as num?)?.toInt() ?? 0,
         height: (result['height'] as num?)?.toInt() ?? 0,
         trimmed: ((source['durationMs'] as num?)?.toInt() ?? 0) > maxMs + 500,
+        startMs: startMs,
       );
     } on PlatformException {
       throw const AppFailure(FailureCode.videoUnreadable);
@@ -157,6 +188,7 @@ class DeviceVideoService implements VideoService {
     String path,
     String output,
     int maxMs,
+    int startMs,
     int shortSide,
     int bitrate,
     void Function(double) onProgress,
@@ -165,6 +197,7 @@ class DeviceVideoService implements VideoService {
       'path': path,
       'output': output,
       'maxMs': maxMs,
+      'startMs': startMs,
       'shortSide': shortSide,
       'videoBitrate': bitrate,
     });

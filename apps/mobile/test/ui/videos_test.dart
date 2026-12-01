@@ -135,15 +135,82 @@ void main() {
     expect(deps.videos.played, [key]);
   });
 
-  testWidgets('vidéo trop longue : seul le début part, la personne est prévenue', (tester) async {
+  testWidgets('lot 7.9 : vidéo trop longue : la personne choisit le passage de 60 s', (
+    tester,
+  ) async {
     final deps = await _openBob(tester);
-    deps.videos.trimmed = true;
+    deps.videos.sourceMs = 225000; // 3:45
     await _chooseVideo(tester);
-    expect(find.byKey(const Key('video.compose.trimmed')), findsOneWidget);
-    expect(
-      find.text('Vidéo trop longue : seules les 60 premières secondes seront envoyées.'),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('video.segment')), findsOneWidget);
+    expect(find.text('De 0:00 à 1:00'), findsOneWidget);
+    expect(find.text('sur 3:45'), findsOneWidget);
+    expect(find.text('passage 0-60000'), findsOneWidget, reason: 'aperçu du passage');
+    expect(deps.videos.starts, isEmpty, reason: 'rien n’est préparé avant le choix');
+
+    // Toucher la barre : le cadre se centre là (110 s → passage 1:20–2:20).
+    final track = tester.getRect(find.byKey(const Key('video.segment.track')));
+    await tester.tapAt(Offset(track.left + track.width * 110 / 225, track.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.text('De 1:20 à 2:20'), findsOneWidget);
+    expect(find.text('passage 80000-140000'), findsOneWidget);
+
+    // Glisser le cadre vers la fin : il s'arrête au bout de la vidéo.
+    await tester.drag(find.byKey(const Key('video.segment.window')), Offset(track.width, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('De 2:45 à 3:45'), findsOneWidget);
+
+    await _tap(tester, 'video.segment.next');
+    expect(deps.videos.starts, [165000]);
+    expect(find.byKey(const Key('video.compose')), findsOneWidget);
+    expect(find.text('Passage de 2:45 à 3:45 de la vidéo.'), findsOneWidget);
+  });
+
+  testWidgets('lot 7.9 : annuler l’envoi en cours : bulle retirée, vidéo rendue', (tester) async {
+    final deps = await _openBob(tester);
+    final hold = deps.messaging.holdVideo = Completer<void>();
+    await _chooseVideo(tester);
+    await tester.tap(find.byKey(const Key('video.send')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final pending = deps.messaging.sentVideoIds.single;
+    expect(find.byKey(Key('video.sending.$pending')), findsOneWidget);
+    expect(deps.messaging.videosUsed, 1, reason: 'décomptée pendant l’envoi');
+
+    await tester.tap(find.byKey(Key('video.cancel.$pending')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(Key('pending.$pending')), findsNothing, reason: 'bulle retirée aussitôt');
+    expect(find.textContaining('Envoi de la vidéo annulé'), findsWidgets);
+    expect(deps.messaging.abortedVideos, contains(pending));
+    expect(deps.messaging.videosUsed, 0, reason: 'rendue au compteur tout de suite');
+
+    // L'envoi retenu reprend : il s'arrête au morceau suivant, rien n'est publié.
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(deps.messaging.messages['conv-bob']!.where((m) => m.kind == 'video'), isEmpty);
+    expect(find.byKey(Key('pending.$pending')), findsNothing);
+    expect(find.textContaining('Non envoyé'), findsNothing, reason: 'pas d’échec affiché');
+    expect(deps.messaging.videosUsed, 0);
+  });
+
+  testWidgets('lot 7.9 : renoncer au choix du passage : rien n’est préparé', (tester) async {
+    final deps = await _openBob(tester);
+    deps.videos.sourceMs = 90000;
+    await _chooseVideo(tester);
+    expect(find.byKey(const Key('video.segment')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('video.segment')), findsNothing);
+    expect(deps.videos.starts, isEmpty);
+    expect(deps.videos.discarded, ['/tmp/privio_test_video.mp4'], reason: 'fichier effacé');
+  });
+
+  testWidgets('lot 7.9 : vidéo courte : pas de choix du passage', (tester) async {
+    final deps = await _openBob(tester);
+    await _chooseVideo(tester);
+    expect(find.byKey(const Key('video.segment')), findsNothing);
+    expect(find.byKey(const Key('video.compose')), findsOneWidget);
+    expect(deps.videos.starts, [0]);
   });
 
   testWidgets('préparation annulée : rien n’est envoyé', (tester) async {

@@ -88,7 +88,12 @@ abstract interface class MessagingApi {
     String? replyToId,
     int? ttlSeconds,
     void Function(double progress)? onProgress,
+    bool Function()? cancelled,
   });
+
+  /// Lot 7.9 : annule l'envoi en cours de [clientMsgId] (réservation libérée, vidéo rendue
+  /// au compteur du jour, morceaux effacés). Sans effet si l'envoi est déjà validé.
+  Future<void> abortVideo(String clientMsgId);
 
   /// Vidéo d'un message et son aperçu (stockage privé, avec le jeton).
   Future<Uint8List> downloadVideo(String mediaPath);
@@ -341,6 +346,8 @@ class SupabaseMessagingApi implements MessagingApi {
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {
       return await run();
+    } on MediaUploadCancelled {
+      rethrow;
     } on Object catch (e) {
       throw toAppFailure(e);
     }
@@ -582,7 +589,13 @@ class SupabaseMessagingApi implements MessagingApi {
     required Map<String, String> finish,
     Uint8List? finishBody,
     void Function(double progress)? onProgress,
+    bool Function()? cancelled,
   }) async {
+    // Lot 7.9 : la personne a annulé ; vérifié entre deux morceaux et avant la fin.
+    void stopIfCancelled() {
+      if (cancelled?.call() ?? false) throw const MediaUploadCancelled();
+    }
+
     Future<Map<String, dynamic>> call(
       String step,
       Map<String, String> query, {
@@ -616,9 +629,11 @@ class SupabaseMessagingApi implements MessagingApi {
       ),
     );
     for (var i = 0; i < parts; i++) {
+      stopIfCancelled();
       await send(i);
       onProgress?.call((i + 1) / (parts + 1));
     }
+    stopIfCancelled();
     final query = {'conversation_id': conversationId, 'parts': '$parts', ...finish};
     Map<String, dynamic> row;
     try {
@@ -646,6 +661,7 @@ class SupabaseMessagingApi implements MessagingApi {
     String? replyToId,
     int? ttlSeconds,
     void Function(double progress)? onProgress,
+    bool Function()? cancelled,
   }) => _guard(() async {
     final row = await _sendInParts(
       function: 'video-send',
@@ -659,6 +675,7 @@ class SupabaseMessagingApi implements MessagingApi {
       },
       finishBody: thumbnail,
       onProgress: onProgress,
+      cancelled: cancelled,
     );
     final sentAt = DateTime.parse(row['sent_at'] as String);
     return ChatMessage(
@@ -675,6 +692,16 @@ class SupabaseMessagingApi implements MessagingApi {
       width: (row['media_width'] as num?)?.toInt(),
       height: (row['media_height'] as num?)?.toInt(),
       bytes: (row['media_bytes'] as num?)?.toInt(),
+    );
+  });
+
+  @override
+  Future<void> abortVideo(String clientMsgId) => _guard(() async {
+    await _client.functions.invoke(
+      'video-send',
+      body: Uint8List(0),
+      headers: const {'Content-Type': 'application/octet-stream'},
+      queryParameters: {'step': 'abort', 'client_msg_id': clientMsgId},
     );
   });
 
@@ -1377,4 +1404,9 @@ class SupabaseMessagingApi implements MessagingApi {
   @override
   Future<void> setNotifyMode(String conversationId, String mode) =>
       _call('set_notify_mode', {'p_conversation_id': conversationId, 'p_mode': mode});
+}
+
+/// Lot 7.9 : envoi d'une vidéo annulé par la personne (ce n'est pas une erreur).
+class MediaUploadCancelled implements Exception {
+  const MediaUploadCancelled();
 }

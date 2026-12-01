@@ -69,6 +69,7 @@ class VideoChannel(private val context: Context) {
                     call.argument<String>("path")!!,
                     call.argument<String>("output")!!,
                     (call.argument<Number>("maxMs") ?: 60000).toLong(),
+                    (call.argument<Number>("startMs") ?: 0).toLong(),
                     call.argument<Int>("shortSide") ?: 480,
                     call.argument<Int>("videoBitrate") ?: 1_000_000,
                     result,
@@ -168,6 +169,7 @@ class VideoChannel(private val context: Context) {
         path: String,
         output: String,
         maxMs: Long,
+        startMs: Long,
         shortSide: Int,
         videoBitrate: Int,
         result: MethodChannel.Result,
@@ -183,7 +185,7 @@ class VideoChannel(private val context: Context) {
                 main.post { result.error("VIDEO_UNREADABLE", e.javaClass.simpleName, null) }
                 return@execute
             }
-            main.post { start(path, output, maxMs, shortSide, videoBitrate, source, result) }
+            main.post { start(path, output, maxMs, startMs, shortSide, videoBitrate, source, result) }
         }
     }
 
@@ -191,6 +193,7 @@ class VideoChannel(private val context: Context) {
         path: String,
         output: String,
         maxMs: Long,
+        startMs: Long,
         shortSide: Int,
         videoBitrate: Int,
         source: Info,
@@ -205,7 +208,11 @@ class VideoChannel(private val context: Context) {
         val item = MediaItem.Builder()
             .setUri(Uri.fromFile(File(path)))
             .setClippingConfiguration(
-                MediaItem.ClippingConfiguration.Builder().setEndPositionMs(maxMs).build(),
+                // Lot 7.9 : passage choisi par la personne (début), durée maximale ensuite.
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(startMs.coerceAtLeast(0))
+                    .setEndPositionMs(startMs.coerceAtLeast(0) + maxMs)
+                    .build(),
             )
             .build()
         val edited = EditedMediaItem.Builder(item)

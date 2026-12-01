@@ -37,7 +37,8 @@ import 'package:privio/data/services/update_service.dart';
 import 'package:privio/domain/models/app_release.dart';
 import 'package:privio/state/update_providers.dart';
 import 'package:privio/data/services/video_service.dart';
-import 'package:privio/ui/features/conversations/video_widgets.dart' show videoViewBuilderProvider;
+import 'package:privio/ui/features/conversations/video_widgets.dart'
+    show videoSegmentPreviewProvider, videoViewBuilderProvider;
 import 'package:privio/data/storage/local_flags.dart';
 import 'package:privio/domain/models/account.dart';
 import 'package:privio/domain/models/messaging.dart';
@@ -2025,6 +2026,17 @@ class FakeMessagingApi implements MessagingApi {
     return PhotoQuota(limit: videoLimit, used: videosUsed);
   }
 
+  /// Lot 7.9 : envois annulés (réservation libérée, vidéo rendue).
+  final List<String> abortedVideos = [];
+  @override
+  Future<void> abortVideo(String clientMsgId) async {
+    _net();
+    abortedVideos.add(clientMsgId);
+    if (_reservedVideos.remove(clientMsgId)) videosUsed--;
+  }
+
+  final Set<String> _reservedVideos = {};
+
   @override
   Future<ChatMessage> sendVideo({
     required String conversationId,
@@ -2035,6 +2047,7 @@ class FakeMessagingApi implements MessagingApi {
     String? replyToId,
     int? ttlSeconds,
     void Function(double progress)? onProgress,
+    bool Function()? cancelled,
   }) async {
     sentVideoIds.add(clientMsgId);
     sentCaptions.add(caption);
@@ -2045,11 +2058,17 @@ class FakeMessagingApi implements MessagingApi {
     if (videosUsed >= videoLimit) throw const AppFailure(FailureCode.videoQuotaReached);
     if (blocked.contains(bob.id)) throw const AppFailure(FailureCode.blocked);
     videosUsed++;
+    _reservedVideos.add(clientMsgId);
     for (final p in [0.5, 1.0]) {
       videoProgress.add(p);
       onProgress?.call(p);
       if (p == 0.5 && holdVideo != null) await holdVideo!.future;
+      // Lot 7.9 : annulation vérifiée entre deux morceaux.
+      if (cancelled?.call() ?? false) {
+        throw const MediaUploadCancelled();
+      }
     }
+    _reservedVideos.remove(clientMsgId);
     final now = DateTime.now();
     final path = '$conversationId/$clientMsgId.mp4';
     storedVideos[path] = video;
@@ -3176,6 +3195,11 @@ class FakeVideoService implements VideoService {
   bool trimmed = false;
   int cancelled = 0;
 
+  /// Lot 7.9 : durée de la vidéo choisie (null : illisible), débuts demandés, renoncements.
+  int? sourceMs = 42000;
+  final List<int> starts = [];
+  final List<String> discarded = [];
+
   /// Retient la préparation jusqu'à ce que le test la complète.
   Completer<void>? hold;
   final List<String> played = [];
@@ -3189,12 +3213,20 @@ class FakeVideoService implements VideoService {
   }
 
   @override
+  Future<int?> durationMs(String path) async => sourceMs;
+
+  @override
+  Future<void> discard(String path) async => discarded.add(path);
+
+  @override
   Future<PreparedVideo> prepare(
     String path, {
     required int maxSeconds,
     required int maxBytes,
+    int startMs = 0,
     void Function(double progress)? onProgress,
   }) async {
+    starts.add(startMs);
     onProgress?.call(0.4);
     if (hold != null) await hold!.future;
     if (prepareFailure != null) throw prepareFailure!;
@@ -3202,10 +3234,11 @@ class FakeVideoService implements VideoService {
     return PreparedVideo(
       bytes: Uint8List.fromList(List.filled(6200, 3)),
       thumbnail: testJpeg(),
-      durationMs: 42000,
+      durationMs: (sourceMs ?? 42000).clamp(0, maxSeconds * 1000),
       width: 480,
       height: 270,
-      trimmed: trimmed,
+      trimmed: trimmed || (sourceMs ?? 0) > maxSeconds * 1000 + 500,
+      startMs: startMs,
     );
   }
 
@@ -4398,6 +4431,9 @@ class TestDeps {
     documentServiceProvider.overrideWithValue(documents),
     updateServiceProvider.overrideWithValue(updates),
     // Lot 7.5 : le vrai lecteur exige le téléphone.
+    videoSegmentPreviewProvider.overrideWithValue(
+      (file, start, end) => Text('passage $start-$end', key: const Key('video.segment.fake')),
+    ),
     videoViewBuilderProvider.overrideWithValue(
       (file) => Text('lecture ${file.path}', key: const Key('video.player.fake')),
     ),

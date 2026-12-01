@@ -6859,15 +6859,6 @@
       }
     }
   },
-  "videoCoupee": "Vidéo trop longue : seules les {secondes} premières secondes seront envoyées.",
-  "@videoCoupee": {
-    "description": "Écran : ui/features/conversations/video_widgets.dart",
-    "placeholders": {
-      "secondes": {
-        "type": "Object"
-      }
-    }
-  },
   "videoIllisible": "Cette vidéo ne peut pas être lue ou préparée. Essayez-en une autre.",
   "@videoIllisible": {
     "description": "Écran : core/errors/app_failure.dart"
@@ -7295,5 +7286,59 @@
   "majBandeau": "Nouvelle version",
   "@majBandeau": {
     "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "choisirPassage": "Choisir le passage",
+  "@choisirPassage": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "choisirPassageAide": "Vidéo trop longue : faites glisser le cadre pour choisir les {secondes} secondes à envoyer.",
+  "@choisirPassageAide": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart",
+    "placeholders": {
+      "secondes": {
+        "type": "Object"
+      }
+    }
+  },
+  "passageDeA": "De {debut} à {fin}",
+  "@passageDeA": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart",
+    "placeholders": {
+      "debut": {
+        "type": "Object"
+      },
+      "fin": {
+        "type": "Object"
+      }
+    }
+  },
+  "surDuree": "sur {duree}",
+  "@surDuree": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart",
+    "placeholders": {
+      "duree": {
+        "type": "Object"
+      }
+    }
+  },
+  "videoPassage": "Passage de {debut} à {fin} de la vidéo.",
+  "@videoPassage": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart",
+    "placeholders": {
+      "debut": {
+        "type": "Object"
+      },
+      "fin": {
+        "type": "Object"
+      }
+    }
+  },
+  "annulerEnvoiVideo": "Annuler l’envoi",
+  "@annulerEnvoiVideo": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "envoiVideoAnnule": "Envoi de la vidéo annulé. Elle ne compte pas dans votre limite du jour.",
+  "@envoiVideoAnnule": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
   }
 }
