@@ -19,6 +19,7 @@ import java.io.File
  * - « install » : remet l'APK téléchargé (dossier privé, vérifié par Dart) à l'installateur
  *   d'Android, qui affiche sa confirmation et vérifie lui-même que la signature est celle de
  *   la version installée.
+ * - Lot 6.6 : « enqueue », « query », « remove », « takeReadyTap » (voir UpdateDownloads).
  */
 class UpdateChannel(private val activity: Activity) {
     fun attach(messenger: BinaryMessenger) {
@@ -48,6 +49,7 @@ class UpdateChannel(private val activity: Activity) {
                         result.success(null)
                     }
                     "install" -> {
+                        UpdateDownloads.clearReadyNotification(activity)
                         val file = File(call.argument<String>("path")!!)
                         val uri = FileProvider.getUriForFile(
                             activity,
@@ -59,6 +61,28 @@ class UpdateChannel(private val activity: Activity) {
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         activity.startActivity(intent)
                         result.success(null)
+                    }
+                    // Lot 6.6 : téléchargement par le gestionnaire d'Android.
+                    "enqueue" -> result.success(
+                        UpdateDownloads.enqueue(
+                            activity,
+                            call.argument<String>("url")!!,
+                            call.argument<String>("fileName")!!,
+                        ),
+                    )
+                    "query" -> result.success(
+                        UpdateDownloads.query(activity, call.argument<String>("fileName")!!),
+                    )
+                    "remove" -> {
+                        UpdateDownloads.remove(activity)
+                        result.success(null)
+                    }
+                    "stored" -> result.success(UpdateDownloads.stored(activity))
+                    "takeReadyTap" -> {
+                        val tapped = UpdateDownloads.readyTapped
+                        UpdateDownloads.readyTapped = false
+                        if (tapped) UpdateDownloads.clearReadyNotification(activity)
+                        result.success(tapped)
                     }
                     else -> result.notImplemented()
                 }

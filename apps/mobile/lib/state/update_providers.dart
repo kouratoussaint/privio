@@ -40,7 +40,7 @@ final updateLaterProvider = FutureProvider<({int build, DateTime at})?>((ref) as
 
 /// Fenêtre « Nouvelle version » : `auto` (montrée sauf « Plus tard » récent pour cette
 /// version), `dismissed` (« Plus tard » touché), `forced` (rouverte depuis le bandeau).
-enum UpdatePromptMode { auto, dismissed, forced }
+enum UpdatePromptMode { auto, dismissed, forced, hidden }
 
 class UpdatePrompt extends Notifier<UpdatePromptMode> {
   @override
@@ -57,13 +57,17 @@ class UpdatePrompt extends Notifier<UpdatePromptMode> {
   /// Bandeau « Mettre à jour » : la fenêtre revient tout de suite.
   void reopen() => state = UpdatePromptMode.forced;
 
+  /// Lot 6.6 : « Continuer dans Privio » pendant le téléchargement : la fenêtre se ferme,
+  /// le téléchargement continue (avancement dans le bandeau).
+  void hide() => state = UpdatePromptMode.hidden;
+
   /// Retour dans Privio après une longue absence : nouvelle « ouverture ».
   void resume() => state = UpdatePromptMode.auto;
 
   /// La fenêtre doit-elle s'afficher pour [build] ?
   bool shows(int build, ({int build, DateTime at})? later, DateTime now) => switch (state) {
     UpdatePromptMode.forced => true,
-    UpdatePromptMode.dismissed => false,
+    UpdatePromptMode.dismissed || UpdatePromptMode.hidden => false,
     UpdatePromptMode.auto =>
       later == null || later.build < build || now.difference(later.at) >= kUpdateLaterDelay,
   };
@@ -89,12 +93,21 @@ enum UpdatePhase {
 }
 
 class UpdateRun {
-  const UpdateRun({this.phase = UpdatePhase.idle, this.received = 0, this.total = 0, this.error});
+  const UpdateRun({
+    this.phase = UpdatePhase.idle,
+    this.received = 0,
+    this.total = 0,
+    this.error,
+    this.background = false,
+  });
 
   final UpdatePhase phase;
   final int received;
   final int total;
   final String? error;
+
+  /// Lot 6.6 : le téléchargement continue Privio fermé (gestionnaire d'Android).
+  final bool background;
 
   double? get progress => total <= 0 ? null : (received / total).clamp(0.0, 1.0);
   bool get busy =>
@@ -132,8 +145,12 @@ class UpdateController extends Notifier<UpdateRun> {
       _path = await service.download(
         apk,
         'privio-${release.build}-$abi.apk',
-        onProgress: (r, t) =>
-            state = UpdateRun(phase: UpdatePhase.downloading, received: r, total: t),
+        onProgress: (r, t) => state = UpdateRun(
+          phase: UpdatePhase.downloading,
+          received: r,
+          total: t,
+          background: service.inBackground,
+        ),
         cancelled: () => _cancel,
       );
     } on UpdateCancelled {
@@ -141,6 +158,7 @@ class UpdateController extends Notifier<UpdateRun> {
       return;
     } on Object catch (e) {
       state = UpdateRun(phase: UpdatePhase.failed, error: toAppFailure(e).message);
+      _show();
       return;
     }
     countData(ref, received: apk.bytes, kind: 'other');
@@ -153,13 +171,38 @@ class UpdateController extends Notifier<UpdateRun> {
     if (path == null) return;
     if (!await service.canInstall()) {
       state = const UpdateRun(phase: UpdatePhase.permission);
+      _show();
       return;
     }
     state = const UpdateRun(phase: UpdatePhase.installing);
+    _show();
     try {
       await service.install(path);
     } on Object catch (e) {
       state = UpdateRun(phase: UpdatePhase.failed, error: toAppFailure(e).message);
+    }
+  }
+
+  /// Fenêtre masquée pendant le téléchargement : elle revient pour la suite (accord
+  /// Android, installation, erreur).
+  void _show() {
+    final prompt = ref.read(updatePromptDismissedProvider.notifier);
+    if (ref.read(updatePromptDismissedProvider) == UpdatePromptMode.hidden) prompt.reopen();
+  }
+
+  /// Lot 6.6 : à l'ouverture de Privio, reprend un téléchargement confié à Android : en
+  /// cours (l'avancement s'affiche), ou terminé si Privio a été ouvert depuis la
+  /// notification « Mise à jour prête » (vérification puis installateur).
+  Future<void> attach(AppRelease release) async {
+    if (state.busy) return;
+    final service = ref.read(updateServiceProvider);
+    final tapped = await service.takeReadyTap();
+    final abi = await service.abi();
+    if (abi == null || release.apks[abi] == null) return;
+    final known = await service.downloadState('privio-${release.build}-$abi.apk');
+    if (known == 'running' || (known == 'done' && tapped)) {
+      if (tapped) ref.read(updatePromptDismissedProvider.notifier).reopen();
+      await start(release, force: true);
     }
   }
 

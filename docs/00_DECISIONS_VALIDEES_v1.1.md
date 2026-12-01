@@ -529,3 +529,16 @@ Une vidéo plus longue que la durée permise n'est plus coupée au début : la p
 glisser un cadre pour choisir le passage à envoyer. Pendant l'envoi, un bouton ✕ l'annule ;
 la vidéo est aussitôt rendue au compteur du jour (nouvelle étape « abort » de video-send,
 sans migration) (ADR-064).
+
+## Amendement 43 — Mises à jour en arrière-plan (1er décembre 2026, lot 6.6)
+Le téléchargement des mises à jour est confié au gestionnaire de téléchargement d'Android :
+il continue Privio fermé et reprend seul après une coupure ; une notification « Mise à
+jour prête » ouvre Privio, qui vérifie le fichier puis l'installateur (ADR-065).
+
+## Amendement 44 — Vidéos et documents seuls en Wi-Fi (1er décembre 2026, lot 7.10)
+Option « Télécharger seuls en Wi-Fi » pour les vidéos et documents reçus, désactivée par
+défaut ; jamais en données mobiles ni en Mode éco (ADR-066).
+
+## Amendement 45 — Visionneuse PDF et lecteur vidéo (1er décembre 2026, lot 7.11)
+« Aller à la page » et fond clair dans la visionneuse PDF ; son coupé et plein écran en
+paysage dans le lecteur vidéo (ADR-067).

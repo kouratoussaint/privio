@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:privio/app.dart';
 import 'package:privio/core/errors/app_failure.dart';
+import 'package:privio/data/services/device_services.dart' show NetKind;
 import 'package:privio/data/services/photo_picker.dart';
 import 'package:privio/data/storage/local_cache.dart';
 import 'package:privio/data/storage/local_store.dart';
@@ -133,6 +135,43 @@ void main() {
     await _tap(tester, 'video.play.$key');
     expect(find.byKey(const Key('video.player.fake')), findsOneWidget);
     expect(deps.videos.played, [key]);
+
+    // Lot 7.11 : couper le son, plein écran en paysage (le retour quitte le plein écran).
+    final system = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      system.add(call);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await _tap(tester, 'video.mute');
+    expect(find.textContaining('muet'), findsOneWidget);
+    await _tap(tester, 'video.fullscreen');
+    expect(find.byKey(const Key('video.viewer.close')), findsNothing, reason: 'vidéo seule');
+    final orientations = system.where((c) => c.method == 'SystemChrome.setPreferredOrientations');
+    expect(orientations.last.arguments, [
+      'DeviceOrientation.landscapeLeft',
+      'DeviceOrientation.landscapeRight',
+    ]);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('video.viewer')),
+      findsOneWidget,
+      reason: 'retour : plein écran quitté',
+    );
+    expect(find.byKey(const Key('video.viewer.close')), findsOneWidget);
+    expect(
+      system.where((c) => c.method == 'SystemChrome.setPreferredOrientations').last.arguments,
+      isEmpty,
+    );
+    expect(find.textContaining('muet'), findsOneWidget, reason: 'son toujours coupé');
   });
 
   testWidgets('lot 7.9 : vidéo trop longue : la personne choisit le passage de 60 s', (
@@ -191,6 +230,34 @@ void main() {
     expect(find.byKey(Key('pending.$pending')), findsNothing);
     expect(find.textContaining('Non envoyé'), findsNothing, reason: 'pas d’échec affiché');
     expect(deps.messaging.videosUsed, 0);
+  });
+
+  testWidgets('lot 7.10 : « Télécharger seuls en Wi-Fi » : vidéo reçue téléchargée seule', (
+    tester,
+  ) async {
+    late ChatMessage m;
+    // Réglage activé mais données mobiles : rien d'office.
+    var deps = await _openBob(
+      tester,
+      before: (d) {
+        d.flags.mediaAuto = true;
+        m = d.messaging.receiveVideo('conv-bob');
+      },
+    );
+    expect(deps.messaging.videoDownloads, isEmpty, reason: 'jamais en données mobiles');
+
+    await tester.pumpWidget(const SizedBox());
+    deps = await _openBob(
+      tester,
+      before: (d) {
+        d.flags.mediaAuto = true;
+        d.network.kind = NetKind.wifi;
+        m = d.messaging.receiveVideo('conv-bob');
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(deps.messaging.videoDownloads, [m.mediaPath], reason: 'Wi-Fi : téléchargée seule');
+    expect(find.byKey(Key('video.play.${LocalCache.messageMediaKey(m.id)}')), findsOneWidget);
   });
 
   testWidgets('lot 7.9 : renoncer au choix du passage : rien n’est préparé', (tester) async {

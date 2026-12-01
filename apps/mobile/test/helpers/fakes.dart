@@ -529,6 +529,13 @@ class FakeLocalFlags implements LocalFlags {
   bool eco = false;
   @override
   Future<bool> ecoMode() async => eco;
+
+  /// Lot 7.10 : vidéos et documents téléchargés seuls en Wi-Fi.
+  bool mediaAuto = false;
+  @override
+  Future<bool> mediaAutoWifi() async => mediaAuto;
+  @override
+  Future<void> setMediaAutoWifi(bool on) async => mediaAuto = on;
   @override
   Future<void> setEcoMode(bool on) async => eco = on;
 
@@ -3098,6 +3105,21 @@ class FakeUpdateService implements UpdateService {
   @override
   Future<void> cleanup(int installedBuild) async => cleaned.add(installedBuild);
 
+  /// Lot 6.6 : téléchargement confié à Android (fichier → « running » / « done »),
+  /// ouverture depuis la notification « prête », téléchargement en arrière-plan.
+  final Map<String, String> backgroundDownloads = {};
+  bool readyTap = false;
+  @override
+  bool inBackground = true;
+  @override
+  Future<String?> downloadState(String fileName) async => backgroundDownloads[fileName];
+  @override
+  Future<bool> takeReadyTap() async {
+    final t = readyTap;
+    readyTap = false;
+    return t;
+  }
+
   @override
   Future<void> openInstallSettings() async => settingsOpened++;
 
@@ -4435,7 +4457,8 @@ class TestDeps {
       (file, start, end) => Text('passage $start-$end', key: const Key('video.segment.fake')),
     ),
     videoViewBuilderProvider.overrideWithValue(
-      (file) => Text('lecture ${file.path}', key: const Key('video.player.fake')),
+      (file, muted) =>
+          Text('lecture ${file.path}${muted ? ' muet' : ''}', key: const Key('video.player.fake')),
     ),
     callsApiProvider.overrideWithValue(calls),
     callEngineFactoryProvider.overrideWithValue(() => callEngine),

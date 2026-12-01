@@ -5387,4 +5387,47 @@ class AppLocalizationsDyu extends AppLocalizations {
   @override
   String get envoiVideoAnnule =>
       'Envoi de la vidéo annulé. Elle ne compte pas dans votre limite du jour.';
+
+  @override
+  String get majContinueSansPrivio =>
+      'Vous pouvez continuer à utiliser Privio ou le fermer : le téléchargement continue, et une notification vous préviendra quand la mise à jour sera prête.';
+
+  @override
+  String get majContinuerDansPrivio => 'Continuer dans Privio';
+
+  @override
+  String majBandeauTelechargement(Object pourcent) {
+    return 'Mise à jour : $pourcent';
+  }
+
+  @override
+  String get videosEtDocuments => 'Vidéos et documents';
+
+  @override
+  String get telechargerSeulsWifi => 'Télécharger seuls en Wi-Fi';
+
+  @override
+  String get videosDocumentsAuToucher =>
+      'Sinon, les vidéos et documents reçus se téléchargent quand vous les touchez. Jamais en données mobiles.';
+
+  @override
+  String get modeEcoMediasAuToucher => 'Mode éco activé : vidéos et documents au toucher.';
+
+  @override
+  String get couperSon => 'Couper le son';
+
+  @override
+  String get remettreSon => 'Remettre le son';
+
+  @override
+  String get pleinEcran => 'Plein écran';
+
+  @override
+  String get quitterPleinEcran => 'Quitter le plein écran';
+
+  @override
+  String get allerALaPage => 'Aller à la page';
+
+  @override
+  String get aller => 'Aller';
 }

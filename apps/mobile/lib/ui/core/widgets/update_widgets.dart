@@ -185,6 +185,21 @@ class UpdateActions extends ConsumerWidget {
             ),
             style: theme.textTheme.bodySmall,
           ),
+          // Lot 6.6 : le téléchargement continue sans Privio (gestionnaire d'Android).
+          if (run.background) ...[
+            const SizedBox(height: PrivioSpacing.s),
+            Text(
+              L.t.majContinueSansPrivio,
+              key: const Key('update.background'),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: PrivioSpacing.s),
+            FilledButton.tonal(
+              key: const Key('update.hide'),
+              onPressed: ref.read(updatePromptDismissedProvider.notifier).hide,
+              child: Text(L.t.majContinuerDansPrivio),
+            ),
+          ],
           TextButton(
             key: const Key('update.cancel'),
             onPressed: controller.cancel,

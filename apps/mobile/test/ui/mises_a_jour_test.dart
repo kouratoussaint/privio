@@ -90,7 +90,15 @@ void main() {
     await tester.tap(find.byKey(const Key('update.start')));
     await tester.pump();
     expect(find.byKey(const Key('update.progress')), findsOneWidget);
-    expect(find.textContaining('50 %'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('update.prompt')),
+        matching: find.textContaining('50 %'),
+      ),
+      findsOneWidget,
+    );
+    // Lot 6.6 : téléchargement confié à Android : on peut continuer dans Privio.
+    expect(find.byKey(const Key('update.background')), findsOneWidget);
     hold.complete();
     await tester.pumpAndSettle();
     expect(deps.updates.downloaded, ['privio-105-arm64.apk'], reason: 'APK du processeur');
@@ -246,6 +254,67 @@ void main() {
     deps = _deps(manifest: testManifest())..flags.updateLaterValue = '104:$now';
     await _start(tester, deps);
     expect(find.byKey(const Key('update.prompt')), findsOneWidget);
+  });
+
+  testWidgets('lot 6.6 : « Continuer dans Privio » : fenêtre masquée, avancement au bandeau', (
+    tester,
+  ) async {
+    final deps = _deps(manifest: testManifest());
+    deps.network.kind = NetKind.wifi;
+    deps.updates.allowed = false;
+    final hold = deps.updates.hold = Completer<void>();
+    await _start(tester, deps);
+    await tester.tap(find.byKey(const Key('update.start')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('update.hide')));
+    await tester.tap(find.byKey(const Key('update.hide')));
+    await tester.pump();
+    expect(find.byKey(const Key('update.prompt')), findsNothing, reason: 'Privio utilisable');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('update.banner')),
+        matching: find.textContaining('Mise à jour'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('50'), findsWidgets, reason: 'avancement dans le bandeau');
+    // Fin du téléchargement : l'accord Android est demandé, la fenêtre revient.
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('update.prompt')), findsOneWidget);
+    expect(find.byKey(const Key('update.permission')), findsOneWidget);
+  });
+
+  testWidgets('lot 6.6 : téléchargement Android en cours à l’ouverture : repris puis installé', (
+    tester,
+  ) async {
+    final deps = _deps(manifest: testManifest());
+    deps.updates.backgroundDownloads['privio-105-arm64.apk'] = 'running';
+    await _start(tester, deps);
+    expect(deps.updates.downloaded, ['privio-105-arm64.apk'], reason: 'repris sans rien toucher');
+    expect(deps.updates.installed, hasLength(1));
+  });
+
+  testWidgets('lot 6.6 : téléchargement terminé : installé seulement depuis la notification', (
+    tester,
+  ) async {
+    var deps = _deps(manifest: testManifest());
+    deps.updates.backgroundDownloads['privio-105-arm64.apk'] = 'done';
+    await _start(tester, deps);
+    expect(deps.updates.installed, isEmpty, reason: 'pas d’installateur sans demande');
+    expect(find.byKey(const Key('update.prompt')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    deps = _deps(manifest: testManifest())..updates.readyTap = true;
+    deps.updates.backgroundDownloads['privio-105-arm64.apk'] = 'done';
+    deps.flags.updateLaterValue = '105:${DateTime.now().millisecondsSinceEpoch}';
+    await _start(tester, deps);
+    expect(deps.updates.installed, hasLength(1), reason: 'touché « Mise à jour prête »');
+    expect(
+      find.byKey(const Key('update.installing')),
+      findsOneWidget,
+      reason: 'même après « Plus tard »',
+    );
   });
 
   test('lot 7.8 : numéro des APK téléchargés, version affichée', () {

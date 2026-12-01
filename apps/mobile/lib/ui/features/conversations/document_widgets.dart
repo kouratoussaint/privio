@@ -67,6 +67,18 @@ class DocumentMessageContent extends ConsumerWidget {
     final downloading = ref.watch(mediaDownloadsProvider).contains(document.key);
     final sending = pendingId == null ? null : ref.watch(mediaUploadProgressProvider)[pendingId];
     final failedPending = pendingId == null && document.path == null;
+    // Lot 7.10 : téléchargé seul en Wi-Fi si la personne l'a choisi.
+    final stored = ref.watch(mediaStoredProvider(document));
+    if (pendingId == null &&
+        !failedPending &&
+        stored is AsyncData<bool> &&
+        !here &&
+        !downloading &&
+        ref.watch(mediaAutoAllowedProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => ref.read(mediaDownloadsProvider.notifier).auto(document, kind: 'document'),
+      );
+    }
 
     Future<void> download() async {
       try {
@@ -265,6 +277,54 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
   String? _error;
   final Map<int, Future<Uint8List>> _rendered = {};
 
+  /// Lot 7.11 (ADR-067) : pages de hauteur fixe (format A4) ; aller à une page = défiler
+  /// exactement jusqu'à elle.
+  final _scroll = ScrollController();
+  double _extent = 1;
+
+  Future<void> _goTo() async {
+    var target = _current + 1;
+    final page = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          key: const Key('document.goto.dialog'),
+          title: Text(L.t.allerALaPage),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                L.t.pageSur(target, _pages),
+                key: const Key('document.goto.value'),
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              Slider(
+                key: const Key('document.goto.slider'),
+                min: 1,
+                max: _pages.toDouble(),
+                divisions: _pages - 1,
+                value: target.toDouble(),
+                label: '$target',
+                onChanged: (v) => setLocal(() => target = v.round()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(L.t.annuler)),
+            FilledButton(
+              key: const Key('document.goto.ok'),
+              onPressed: () => Navigator.pop(ctx, target),
+              child: Text(L.t.aller),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (page == null || !mounted || !_scroll.hasClients) return;
+    _scroll.jumpTo(((page - 1) * _extent).clamp(0.0, _scroll.position.maxScrollExtent));
+    setState(() => _current = page - 1);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -291,6 +351,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
   void dispose() {
     final path = _path;
     if (path != null) unawaited(_service.release(path));
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -304,9 +365,12 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
     final width = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
         .round()
         .clamp(400, 1600);
+    // Lot 7.11 : fond clair entre les pages en thème clair.
+    final light = theme.brightness == Brightness.light;
+    final gapText = light ? theme.colorScheme.onSurfaceVariant : Colors.white70;
     return Scaffold(
       key: const Key('document.viewer'),
-      backgroundColor: const Color(0xFF3C3C3C),
+      backgroundColor: light ? const Color(0xFFE6E3EC) : const Color(0xFF3C3C3C),
       appBar: AppBar(
         leading: IconButton(
           key: const Key('document.viewer.close'),
@@ -323,15 +387,29 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(color: p.onHeader),
             ),
-            // Lot 7.8 : sous-titre lisible sur la barre violette.
-            Text(
-              [
-                if (_pages > 0) L.t.pageSur(_current + 1, _pages),
-                if (widget.sentAt != null)
-                  DateFormat('d MMM, HH:mm', 'fr').format(widget.sentAt!.toLocal()),
-              ].join(' · '),
-              key: const Key('document.viewer.page'),
-              style: theme.textTheme.bodySmall?.copyWith(color: p.onHeaderMuted),
+            // Lot 7.8 : sous-titre lisible sur la barre violette. Lot 7.11 : le toucher
+            // ouvre « Aller à la page ».
+            InkWell(
+              key: const Key('document.goto'),
+              onTap: _pages > 1 ? _goTo : null,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      [
+                        if (_pages > 0) L.t.pageSur(_current + 1, _pages),
+                        if (widget.sentAt != null)
+                          DateFormat('d MMM, HH:mm', 'fr').format(widget.sentAt!.toLocal()),
+                      ].join(' · '),
+                      key: const Key('document.viewer.page'),
+                      style: theme.textTheme.bodySmall?.copyWith(color: p.onHeaderMuted),
+                    ),
+                  ),
+                  if (_pages > 1)
+                    Icon(Icons.arrow_drop_down_rounded, size: 20, color: p.onHeaderMuted),
+                ],
+              ),
             ),
           ],
         ),
@@ -344,7 +422,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                   _error!,
                   key: const Key('document.viewer.error'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70),
+                  style: TextStyle(color: gapText),
                 ),
               ),
             )
@@ -353,49 +431,52 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
           : NotificationListener<ScrollNotification>(
               onNotification: (n) {
                 final h = n.metrics.viewportDimension;
-                if (h > 0) {
-                  final page = (n.metrics.pixels / (h * 0.8)).floor().clamp(0, _pages - 1);
+                if (h > 0 && _extent > 1) {
+                  final page = ((n.metrics.pixels + h / 3) / _extent).floor().clamp(0, _pages - 1);
                   if (page != _current) setState(() => _current = page);
                 }
                 return false;
               },
-              child: ListView.builder(
-                key: const Key('document.pages'),
-                padding: const EdgeInsets.all(PrivioSpacing.s),
-                itemCount: _pages,
-                itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.only(bottom: PrivioSpacing.s),
-                  child: FutureBuilder<Uint8List>(
-                    future: _page(i, width),
-                    builder: (_, snap) => switch (snap) {
-                      AsyncSnapshot(:final Uint8List data) => InteractiveViewer(
-                        maxScale: 4,
-                        child: Image.memory(
-                          data,
-                          key: Key('document.page.$i'),
-                          fit: BoxFit.fitWidth,
-                          gaplessPlayback: true,
-                        ),
+              child: LayoutBuilder(
+                builder: (_, box) {
+                  _extent = (box.maxWidth - 2 * PrivioSpacing.s) * 1.4142 + PrivioSpacing.s;
+                  return ListView.builder(
+                    key: const Key('document.pages'),
+                    controller: _scroll,
+                    itemExtent: _extent,
+                    padding: const EdgeInsets.all(PrivioSpacing.s),
+                    itemCount: _pages,
+                    itemBuilder: (_, i) => Padding(
+                      padding: const EdgeInsets.only(bottom: PrivioSpacing.s),
+                      child: FutureBuilder<Uint8List>(
+                        future: _page(i, width),
+                        builder: (_, snap) => switch (snap) {
+                          AsyncSnapshot(:final Uint8List data) => InteractiveViewer(
+                            maxScale: 4,
+                            child: Image.memory(
+                              data,
+                              key: Key('document.page.$i'),
+                              fit: BoxFit.contain,
+                              gaplessPlayback: true,
+                            ),
+                          ),
+                          AsyncSnapshot(hasError: true) => Container(
+                            color: gapText.withValues(alpha: 0.08),
+                            alignment: Alignment.center,
+                            child: Text(L.t.pageIllisible, style: TextStyle(color: gapText)),
+                          ),
+                          _ => const AspectRatio(
+                            aspectRatio: 1 / 1.414,
+                            child: ColoredBox(
+                              color: Colors.white,
+                              child: Center(child: CircularProgressIndicator()),
+                            ),
+                          ),
+                        },
                       ),
-                      AsyncSnapshot(hasError: true) => Container(
-                        height: 200,
-                        color: Colors.white10,
-                        alignment: Alignment.center,
-                        child: Text(
-                          L.t.pageIllisible,
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                      ),
-                      _ => const AspectRatio(
-                        aspectRatio: 1 / 1.414,
-                        child: ColoredBox(
-                          color: Colors.white,
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
-                      ),
-                    },
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
             ),
     );

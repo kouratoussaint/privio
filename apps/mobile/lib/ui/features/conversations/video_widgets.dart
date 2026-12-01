@@ -2,9 +2,9 @@ import '../../../l10n/l10n.dart';
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
@@ -34,10 +34,11 @@ String formatVideoDuration(int? ms) {
 String videoQuotaText(PhotoQuota q) => videoQuotaSheetText(q);
 
 /// Vue du lecteur (remplacée dans les tests : le vrai lecteur exige le téléphone).
-typedef VideoViewBuilder = Widget Function(File file);
+/// Lot 7.11 : [muted] coupe le son.
+typedef VideoViewBuilder = Widget Function(File file, bool muted);
 final videoViewBuilderProvider = Provider<VideoViewBuilder>(
   (ref) =>
-      (file) => PrivioVideoView(file: file),
+      (file, muted) => PrivioVideoView(file: file, muted: muted),
 );
 
 /// Vidéo dans une bulle (message envoyé, reçu ou en attente d'envoi).
@@ -83,6 +84,17 @@ class VideoMessageContent extends ConsumerWidget {
     final downloading = ref.watch(mediaDownloadsProvider).contains(video.key);
     final sending = pendingId == null ? null : ref.watch(mediaUploadProgressProvider)[pendingId];
     final here = stored.value ?? false;
+    // Lot 7.10 : téléchargée seule en Wi-Fi si la personne l'a choisi.
+    if (pendingId == null &&
+        video.path != null &&
+        stored is AsyncData<bool> &&
+        !here &&
+        !downloading &&
+        ref.watch(mediaAutoAllowedProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => ref.read(mediaDownloadsProvider.notifier).auto(video),
+      );
+    }
 
     Future<void> download() async {
       try {
@@ -853,6 +865,20 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
   File? _file;
   String? _error;
 
+  /// Lot 7.11 (ADR-067) : son coupé, plein écran en paysage.
+  bool _muted = false;
+  bool _fullScreen = false;
+
+  Future<void> _setFullScreen(bool on) async {
+    setState(() => _fullScreen = on);
+    await SystemChrome.setPreferredOrientations(
+      on ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : const [],
+    );
+    await SystemChrome.setEnabledSystemUIMode(
+      on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -877,6 +903,11 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
   void dispose() {
     final f = _file;
     if (f != null) unawaited(_service.release(f));
+    // Lot 7.11 : en quittant le plein écran, le téléphone retrouve son orientation.
+    if (_fullScreen) {
+      unawaited(SystemChrome.setPreferredOrientations(const []));
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    }
     super.dispose();
   }
 
@@ -884,10 +915,58 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final file = _file;
+    final controls = [
+      IconButton(
+        key: const Key('video.mute'),
+        tooltip: _muted ? L.t.remettreSon : L.t.couperSon,
+        onPressed: () => setState(() => _muted = !_muted),
+        icon: Icon(_muted ? Icons.volume_off_rounded : Icons.volume_up_rounded),
+      ),
+      IconButton(
+        key: const Key('video.fullscreen'),
+        tooltip: _fullScreen ? L.t.quitterPleinEcran : L.t.pleinEcran,
+        onPressed: () => unawaited(_setFullScreen(!_fullScreen)),
+        icon: Icon(_fullScreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+      ),
+    ];
+    final player = Center(
+      child: _error != null
+          ? Text(_error!, style: const TextStyle(color: Colors.white70))
+          : file == null
+          ? const _Spinner()
+          : ref.watch(videoViewBuilderProvider)(file, _muted),
+    );
+    if (_fullScreen) {
+      // Plein écran : la vidéo seule, avec ses deux boutons par-dessus.
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_setFullScreen(false));
+        },
+        child: Scaffold(
+          key: const Key('video.viewer'),
+          backgroundColor: Colors.black,
+          body: Stack(
+            children: [
+              Positioned.fill(child: player),
+              Positioned(
+                top: PrivioSpacing.s,
+                right: PrivioSpacing.s,
+                child: IconTheme(
+                  data: const IconThemeData(color: Colors.white),
+                  child: Row(children: controls),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       key: const Key('video.viewer'),
       backgroundColor: Colors.black,
       appBar: AppBar(
+        actions: controls,
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         leading: IconButton(
@@ -911,15 +990,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Expanded(
-              child: Center(
-                child: _error != null
-                    ? Text(_error!, style: const TextStyle(color: Colors.white70))
-                    : file == null
-                    ? const _Spinner()
-                    : ref.watch(videoViewBuilderProvider)(file),
-              ),
-            ),
+            Expanded(child: player),
             if (widget.caption != null && widget.caption!.isNotEmpty)
               Container(
                 width: double.infinity,
@@ -940,9 +1011,12 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
 /// Lecteur (video_player, ExoPlayer) : lecture automatique, toucher pour mettre en pause,
 /// barre d'avancement déplaçable.
 class PrivioVideoView extends StatefulWidget {
-  const PrivioVideoView({super.key, required this.file});
+  const PrivioVideoView({super.key, required this.file, this.muted = false});
 
   final File file;
+
+  /// Lot 7.11 : son coupé.
+  final bool muted;
 
   @override
   State<PrivioVideoView> createState() => _PrivioVideoViewState();
@@ -963,7 +1037,9 @@ class _PrivioVideoViewState extends State<PrivioVideoView> {
       _c
           .initialize()
           .then((_) async {
-            if (mounted) await _c.play();
+            if (!mounted) return;
+            if (widget.muted) await _c.setVolume(0);
+            await _c.play();
           })
           .catchError((Object _) {
             if (mounted) setState(() => _failed = true);
@@ -973,6 +1049,14 @@ class _PrivioVideoViewState extends State<PrivioVideoView> {
 
   void _changed() {
     if (mounted) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(PrivioVideoView old) {
+    super.didUpdateWidget(old);
+    if (old.muted != widget.muted && _c.value.isInitialized) {
+      unawaited(_c.setVolume(widget.muted ? 0 : 1));
+    }
   }
 
   @override

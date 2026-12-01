@@ -82,6 +82,10 @@ abstract interface class LocalFlags {
   Future<bool> ecoMode();
   Future<void> setEcoMode(bool on);
 
+  /// Lot 7.10 : vidéos et documents reçus téléchargés seuls en Wi-Fi (désactivé par défaut).
+  Future<bool> mediaAutoWifi();
+  Future<void> setMediaAutoWifi(bool on);
+
   /// Lot 9.3 : vocaux — vrai : écouter avant d'envoyer ; faux (par défaut) : envoi dès
   /// qu'on lève le doigt.
   Future<bool> voiceListenFirst();
@@ -98,6 +102,7 @@ class SharedPrefsLocalFlags implements LocalFlags {
   static const _quick = 'privio.quick_reaction';
   static const _autoPhoto = 'privio.photo_auto_download';
   static const _updateLater = 'privio.update_later';
+  static const _mediaAuto = 'privio.media_auto_wifi';
   static const _eco = 'privio.eco_mode';
   static const _voiceListen = 'privio.voice_listen_first';
   static const _usage = 'privio.data_usage';
@@ -234,6 +239,12 @@ class SharedPrefsLocalFlags implements LocalFlags {
 
   @override
   Future<void> setPhotoAutoDownload(String value) => _prefs.setString(_autoPhoto, value);
+
+  @override
+  Future<bool> mediaAutoWifi() async => (await _prefs.getBool(_mediaAuto)) ?? false;
+
+  @override
+  Future<void> setMediaAutoWifi(bool on) => _prefs.setBool(_mediaAuto, on);
 
   @override
   Future<bool> ecoMode() async => (await _prefs.getBool(_eco)) ?? false;

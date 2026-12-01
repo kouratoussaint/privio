@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:privio/app.dart';
 import 'package:privio/core/errors/app_failure.dart';
+import 'package:privio/data/services/device_services.dart' show NetKind;
 import 'package:privio/data/services/document_service.dart';
 import 'package:privio/data/storage/local_cache.dart';
 import 'package:privio/domain/models/account.dart';
@@ -79,6 +80,16 @@ void main() {
     expect(find.byKey(const Key('document.viewer')), findsOneWidget);
     expect(find.byKey(const Key('document.page.0')), findsOneWidget);
     expect(find.textContaining('Page 1 sur 3'), findsOneWidget);
+    // Lot 7.11 : toucher « Page 1 sur 3 » → aller à la page 3.
+    await _tap(tester, 'document.goto');
+    expect(find.byKey(const Key('document.goto.dialog')), findsOneWidget);
+    final slider = tester.getRect(find.byKey(const Key('document.goto.slider')));
+    await tester.tapAt(Offset(slider.right - 4, slider.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 3 sur 3'), findsOneWidget);
+    await _tap(tester, 'document.goto.ok');
+    expect(find.textContaining('Page 3 sur 3'), findsOneWidget, reason: 'page atteinte');
+    expect(find.byKey(const Key('document.page.2')), findsOneWidget);
     expect(deps.messaging.documentDownloads, isEmpty);
     // Ni enregistrer, ni partager, ni « ouvrir avec ».
     expect(find.byIcon(Icons.share), findsNothing);
@@ -103,6 +114,21 @@ void main() {
     await _tap(tester, 'document.open.$key');
     expect(find.byKey(const Key('document.viewer')), findsOneWidget);
     expect(deps.documents.readables, [key]);
+  });
+
+  testWidgets('lot 7.10 : document reçu téléchargé seul en Wi-Fi si activé', (tester) async {
+    late ChatMessage m;
+    final deps = await _openBob(
+      tester,
+      before: (d) {
+        d.flags.mediaAuto = true;
+        d.network.kind = NetKind.wifi;
+        m = d.messaging.receiveDocument('conv-bob');
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(deps.messaging.documentDownloads, [m.mediaPath]);
+    expect(find.byKey(Key('document.open.${LocalCache.messageMediaKey(m.id)}')), findsOneWidget);
   });
 
   testWidgets('PDF protégé par mot de passe : refusé avant l’envoi, rien n’est décompté', (

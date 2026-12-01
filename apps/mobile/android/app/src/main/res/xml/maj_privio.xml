@@ -3,4 +3,6 @@
      d'Android (lecture seule, le temps de l'installation). -->
 <paths>
     <cache-path name="maj" path="privio_update/" />
+    <!-- Lot 6.6 : téléchargement par le gestionnaire d'Android (dossier privé externe). -->
+    <external-files-path name="majext" path="privio_update/" />
 </paths>

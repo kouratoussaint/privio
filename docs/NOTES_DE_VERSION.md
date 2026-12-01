@@ -14,6 +14,17 @@ disponible (lot 6.4, ADR-060). À chaque livraison, ajouter une entrée **en hau
 Chaque version verte de la CI sur `main` est publiée automatiquement si l'application a
 changé ; la note reprend les entrées pas encore publiées.
 
+## Mises à jour, vidéos et documents plus pratiques
+### Ajouts
+- Les mises à jour se téléchargent en arrière-plan : vous pouvez fermer Privio, une
+  notification vous prévient quand la mise à jour est prête à installer.
+- Option « Télécharger seuls en Wi-Fi » pour les vidéos et documents reçus
+  (Paramètres → Stockage et données).
+- Documents : touchez « Page 1 sur … » pour aller directement à une page.
+- Vidéos : couper le son et regarder en plein écran.
+### Améliorations
+- Fond plus clair entre les pages des documents en thème clair.
+
 ## Vidéos : choisir le passage, annuler l'envoi
 ### Ajouts
 - Vidéo trop longue : faites glisser le cadre pour choisir le passage à envoyer, au lieu

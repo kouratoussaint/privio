@@ -7340,5 +7340,62 @@
   "envoiVideoAnnule": "Envoi de la vidéo annulé. Elle ne compte pas dans votre limite du jour.",
   "@envoiVideoAnnule": {
     "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "majContinueSansPrivio": "Vous pouvez continuer à utiliser Privio ou le fermer : le téléchargement continue, et une notification vous préviendra quand la mise à jour sera prête.",
+  "@majContinueSansPrivio": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majContinuerDansPrivio": "Continuer dans Privio",
+  "@majContinuerDansPrivio": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart"
+  },
+  "majBandeauTelechargement": "Mise à jour : {pourcent}",
+  "@majBandeauTelechargement": {
+    "description": "Écran : ui/core/widgets/update_widgets.dart",
+    "placeholders": {
+      "pourcent": {
+        "type": "Object"
+      }
+    }
+  },
+  "videosEtDocuments": "Vidéos et documents",
+  "@videosEtDocuments": {
+    "description": "Écran : ui/features/settings/storage_screen.dart"
+  },
+  "telechargerSeulsWifi": "Télécharger seuls en Wi-Fi",
+  "@telechargerSeulsWifi": {
+    "description": "Écran : ui/features/settings/storage_screen.dart"
+  },
+  "videosDocumentsAuToucher": "Sinon, les vidéos et documents reçus se téléchargent quand vous les touchez. Jamais en données mobiles.",
+  "@videosDocumentsAuToucher": {
+    "description": "Écran : ui/features/settings/storage_screen.dart"
+  },
+  "modeEcoMediasAuToucher": "Mode éco activé : vidéos et documents au toucher.",
+  "@modeEcoMediasAuToucher": {
+    "description": "Écran : ui/features/settings/storage_screen.dart"
+  },
+  "couperSon": "Couper le son",
+  "@couperSon": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "remettreSon": "Remettre le son",
+  "@remettreSon": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "pleinEcran": "Plein écran",
+  "@pleinEcran": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "quitterPleinEcran": "Quitter le plein écran",
+  "@quitterPleinEcran": {
+    "description": "Écran : ui/features/conversations/video_widgets.dart"
+  },
+  "allerALaPage": "Aller à la page",
+  "@allerALaPage": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "aller": "Aller",
+  "@aller": {
+    "description": "Écran : ui/features/conversations/document_widgets.dart"
   }
 }

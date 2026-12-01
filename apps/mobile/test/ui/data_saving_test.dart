@@ -118,6 +118,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(deps.flags.autoPhoto, 'never');
 
+    // Lot 7.10 : vidéos et documents seuls en Wi-Fi, désactivé par défaut.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('storage.media_auto')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SwitchListTile>(find.byKey(const Key('storage.media_auto'))).value,
+      isFalse,
+    );
+    await tester.tap(find.byKey(const Key('storage.media_auto')));
+    await tester.pumpAndSettle();
+    expect(deps.flags.mediaAuto, isTrue);
+
     await tester.scrollUntilVisible(
       find.byKey(const Key('storage.space')),
       200,

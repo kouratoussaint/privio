@@ -48,6 +48,8 @@ import io.flutter.plugin.common.MethodChannel
  * Lot 7.6 : canal « privio/document » (DocumentChannel) — documents PDF.
  *
  * Lot 6.4 : canal « privio/update » (UpdateChannel) — mises à jour dans l'application.
+ *
+ * Lot 6.6 : mises à jour téléchargées en arrière-plan (UpdateDownloads).
  */
 class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +59,28 @@ class MainActivity : FlutterFragmentActivity() {
         )
         super.onCreate(savedInstanceState)
         createMessagesChannel()
+        noteUpdateTap(intent)
+    }
+
+    // Lot 6.6 : ouverture depuis la notification « Mise à jour prête » ; Privio au premier
+    // plan n'en affiche pas (il montre lui-même l'avancement).
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        noteUpdateTap(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        UpdateDownloads.foreground = true
+    }
+
+    override fun onPause() {
+        UpdateDownloads.foreground = false
+        super.onPause()
+    }
+
+    private fun noteUpdateTap(intent: android.content.Intent?) {
+        if (intent?.action == UpdateDownloads.ACTION_READY) UpdateDownloads.readyTapped = true
     }
 
     // Lot 7.6 : le lanceur du sélecteur de documents doit exister avant le démarrage.

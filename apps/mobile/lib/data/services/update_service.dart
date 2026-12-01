@@ -43,6 +43,17 @@ abstract interface class UpdateService {
   /// Lot 7.8 : efface les APK téléchargés d'une version déjà installée (ou plus ancienne),
   /// une fois Privio relancé dans sa nouvelle version.
   Future<void> cleanup(int installedBuild);
+
+  /// Lot 6.6 : téléchargement de [fileName] confié au gestionnaire d'Android : « running »
+  /// (en cours, en attente ou en pause), « done », ou null (aucun).
+  Future<String?> downloadState(String fileName);
+
+  /// Lot 6.6 : Privio a-t-il été ouvert depuis la notification « Mise à jour prête » ?
+  /// (lu une seule fois)
+  Future<bool> takeReadyTap();
+
+  /// Lot 6.6 : le dernier téléchargement continue-t-il Privio fermé ?
+  bool get inBackground;
 }
 
 /// Numéro de version d'un fichier téléchargé (« privio-105-arm64.apk » → 105).
@@ -74,6 +85,12 @@ class NoUpdateService implements UpdateService {
   Future<void> install(String path) async {}
   @override
   Future<void> cleanup(int installedBuild) async {}
+  @override
+  Future<String?> downloadState(String fileName) async => null;
+  @override
+  Future<bool> takeReadyTap() async => false;
+  @override
+  bool get inBackground => false;
 }
 
 /// Téléchargement interrompu par la personne.
@@ -124,7 +141,80 @@ class DeviceUpdateService implements UpdateService {
   }
 
   @override
+  bool inBackground = false;
+
+  @override
+  Future<String?> downloadState(String fileName) async {
+    try {
+      final s = await _channel.invokeMapMethod<String, Object?>('query', {'fileName': fileName});
+      return switch (s?['status']) {
+        'pending' || 'running' || 'paused' => 'running',
+        'done' => 'done',
+        _ => null,
+      };
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> takeReadyTap() async {
+    try {
+      return await _channel.invokeMethod<bool>('takeReadyTap') ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
   Future<String> download(
+    ReleaseApk apk,
+    String fileName, {
+    void Function(int received, int total)? onProgress,
+    bool Function()? cancelled,
+  }) async {
+    // Lot 6.6 (ADR-065) : d'abord le gestionnaire de téléchargement d'Android (continue
+    // Privio fermé, reprend seul après une coupure) ; sinon, téléchargement dans Privio.
+    try {
+      await _channel.invokeMethod<int>('enqueue', {'url': apk.url, 'fileName': fileName});
+      inBackground = true;
+    } on PlatformException {
+      inBackground = false;
+      return _downloadHere(apk, fileName, onProgress: onProgress, cancelled: cancelled);
+    } on MissingPluginException {
+      inBackground = false;
+      return _downloadHere(apk, fileName, onProgress: onProgress, cancelled: cancelled);
+    }
+    while (true) {
+      if (cancelled?.call() ?? false) {
+        await _channel.invokeMethod<Object?>('remove').catchError((Object _) => null);
+        throw const UpdateCancelled();
+      }
+      final s =
+          await _channel.invokeMapMethod<String, Object?>('query', {'fileName': fileName}) ??
+          const {};
+      switch (s['status']) {
+        case 'done':
+          final file = File(s['path']! as String);
+          if (await _sha256(file) != apk.sha256) {
+            await _channel.invokeMethod<Object?>('remove').catchError((Object _) => null);
+            throw const AppFailure(FailureCode.updateCorrupted);
+          }
+          onProgress?.call(apk.bytes, apk.bytes);
+          return file.path;
+        case 'pending' || 'running' || 'paused':
+          final total = (s['total'] as num?)?.toInt() ?? 0;
+          onProgress?.call((s['received'] as num?)?.toInt() ?? 0, total > 0 ? total : apk.bytes);
+        default:
+          await _channel.invokeMethod<Object?>('remove').catchError((Object _) => null);
+          throw const AppFailure(FailureCode.network);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+    }
+  }
+
+  /// Lot 6.4 : téléchargement dans Privio (reprise par l'en-tête Range).
+  Future<String> _downloadHere(
     ReleaseApk apk,
     String fileName, {
     void Function(int received, int total)? onProgress,
@@ -235,12 +325,25 @@ class DeviceUpdateService implements UpdateService {
 
   @override
   Future<void> cleanup(int installedBuild) async {
-    final dir = Directory('${(await getTemporaryDirectory()).path}/privio_update');
-    if (!await dir.exists()) return;
-    await for (final f in dir.list()) {
-      final build = downloadedBuildOf(f.uri.pathSegments.last);
-      if (f is File && build != null && build <= installedBuild) {
-        await f.delete().catchError((Object _) => f);
+    // Lot 6.6 : téléchargement d'Android retenu pour une version déjà installée.
+    try {
+      final stored = await _channel.invokeMethod<String>('stored');
+      final build = stored == null ? null : downloadedBuildOf(stored);
+      if (build != null && build <= installedBuild) await _channel.invokeMethod<Object?>('remove');
+    } on PlatformException {
+      // Rien à effacer.
+    } on MissingPluginException {
+      // Rien à effacer.
+    }
+    for (final base in [await getTemporaryDirectory(), await getExternalStorageDirectory()]) {
+      if (base == null) continue;
+      final dir = Directory('${base.path}/privio_update');
+      if (!await dir.exists()) continue;
+      await for (final f in dir.list()) {
+        final build = downloadedBuildOf(f.uri.pathSegments.last);
+        if (f is File && build != null && build <= installedBuild) {
+          await f.delete().catchError((Object _) => f);
+        }
       }
     }
   }

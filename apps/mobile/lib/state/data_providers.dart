@@ -100,6 +100,29 @@ final photoAutoAllowedProvider = Provider<bool>((ref) {
   };
 });
 
+/// Lot 7.10 (ADR-066) : vidéos et documents reçus téléchargés seuls en Wi-Fi ; désactivé
+/// par défaut (ils restent au toucher, décision C1 du lot 7.5).
+final mediaAutoWifiProvider = AsyncNotifierProvider<MediaAutoWifiController, bool>(
+  MediaAutoWifiController.new,
+);
+
+class MediaAutoWifiController extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() => ref.read(localFlagsProvider).mediaAutoWifi();
+
+  Future<void> set(bool on) async {
+    state = AsyncData(on);
+    await ref.read(localFlagsProvider).setMediaAutoWifi(on);
+  }
+}
+
+/// Les vidéos et documents reçus peuvent-ils se télécharger seuls, maintenant ?
+final mediaAutoAllowedProvider = Provider<bool>((ref) {
+  if (ref.watch(ecoOnProvider)) return false;
+  if (ref.watch(mediaAutoWifiProvider).value != true) return false;
+  return ref.watch(netKindProvider).value == NetKind.wifi;
+});
+
 /// Photos que la personne a demandé à télécharger (clé du média).
 final photoRequestsProvider = NotifierProvider<PhotoRequests, Set<String>>(PhotoRequests.new);
 

@@ -68,7 +68,12 @@ class UpdateBanner extends ConsumerWidget {
                           label: L.t.majDisponible,
                           excludeSemantics: true,
                           child: Text(
-                            L.t.majBandeau,
+                            // Lot 6.6 : avancement du téléchargement fenêtre masquée.
+                            ref.watch(updateControllerProvider).phase == UpdatePhase.downloading
+                                ? L.t.majBandeauTelechargement(
+                                    '${((ref.watch(updateControllerProvider).progress ?? 0) * 100).round()}\u202F%',
+                                  )
+                                : L.t.majBandeau,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -135,8 +140,18 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
           ref.invalidate(updateManifestProvider);
           ref.read(updatePromptDismissedProvider.notifier).resume();
         }
+        _attach();
       },
     );
+    // Lot 6.6 : téléchargement confié à Android, repris dès que la version est connue.
+    ref.listenManual<AppUpdate>(appUpdateProvider, (prev, next) {
+      if (next.release != null && prev?.release?.build != next.release!.build) _attach();
+    }, fireImmediately: true);
+  }
+
+  void _attach() {
+    final release = ref.read(appUpdateProvider).release;
+    if (release != null) unawaited(ref.read(updateControllerProvider.notifier).attach(release));
   }
 
   @override
@@ -165,11 +180,12 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
     final run = ref.watch(updateControllerProvider);
     ref.watch(updatePromptDismissedProvider);
     final later = ref.watch(updateLaterProvider);
+    final mode = ref.watch(updatePromptDismissedProvider);
     final show =
         release != null &&
         update.level == UpdateLevel.recommended &&
         !later.isLoading &&
-        (run.busy ||
+        ((run.busy && mode != UpdatePromptMode.hidden) ||
             ref
                 .read(updatePromptDismissedProvider.notifier)
                 .shows(release.build, later.value, DateTime.now()));

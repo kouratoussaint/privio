@@ -1,5 +1,7 @@
 import '../../../l10n/l10n.dart';
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -171,6 +173,22 @@ class StorageScreen extends ConsumerWidget {
           SettingsNote(
             eco ? L.t.modeEcoPhotosAuToucher : L.t.sansTelechargementAutomatiquePhotoRecue,
           ),
+          // Lot 7.10 (ADR-066) : vidéos et documents, au toucher par défaut.
+          SettingsSectionTitle(L.t.videosEtDocuments),
+          SettingsCard(
+            children: [
+              SwitchListTile(
+                key: const Key('storage.media_auto'),
+                secondary: Icon(Icons.wifi_rounded, color: p.accentText),
+                title: Text(L.t.telechargerSeulsWifi),
+                value: ref.watch(mediaAutoWifiProvider).value ?? false,
+                onChanged: eco
+                    ? null
+                    : (v) => unawaited(ref.read(mediaAutoWifiProvider.notifier).set(v)),
+              ),
+            ],
+          ),
+          SettingsNote(eco ? L.t.modeEcoMediasAuToucher : L.t.videosDocumentsAuToucher),
           SettingsSectionTitle(L.t.espaceSurCeTelephone),
           SettingsCard(
             children: [

@@ -1563,6 +1563,15 @@ class MediaDownloads extends Notifier<Set<String>> {
       state = {...state}..remove(media.key);
     }
   }
+
+  /// Lot 7.10 : téléchargements lancés seuls (une seule tentative par fichier ; en cas
+  /// d'échec, la personne touche la bulle).
+  final Set<String> _tried = {};
+
+  void auto(PhotoRef media, {String kind = 'video'}) {
+    if (!_tried.add(media.key)) return;
+    unawaited(download(media, kind: kind).catchError((Object _) {}));
+  }
 }
 
 /// Lot 7.6 : documents restants aujourd'hui (le serveur reste l'autorité à l'envoi).

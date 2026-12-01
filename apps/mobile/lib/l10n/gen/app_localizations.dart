@@ -9051,6 +9051,84 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Envoi de la vidéo annulé. Elle ne compte pas dans votre limite du jour.'**
   String get envoiVideoAnnule;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez continuer à utiliser Privio ou le fermer : le téléchargement continue, et une notification vous préviendra quand la mise à jour sera prête.'**
+  String get majContinueSansPrivio;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer dans Privio'**
+  String get majContinuerDansPrivio;
+
+  /// Écran : ui/core/widgets/update_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour : {pourcent}'**
+  String majBandeauTelechargement(Object pourcent);
+
+  /// Écran : ui/features/settings/storage_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéos et documents'**
+  String get videosEtDocuments;
+
+  /// Écran : ui/features/settings/storage_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger seuls en Wi-Fi'**
+  String get telechargerSeulsWifi;
+
+  /// Écran : ui/features/settings/storage_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Sinon, les vidéos et documents reçus se téléchargent quand vous les touchez. Jamais en données mobiles.'**
+  String get videosDocumentsAuToucher;
+
+  /// Écran : ui/features/settings/storage_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode éco activé : vidéos et documents au toucher.'**
+  String get modeEcoMediasAuToucher;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Couper le son'**
+  String get couperSon;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre le son'**
+  String get remettreSon;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Plein écran'**
+  String get pleinEcran;
+
+  /// Écran : ui/features/conversations/video_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter le plein écran'**
+  String get quitterPleinEcran;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Aller à la page'**
+  String get allerALaPage;
+
+  /// Écran : ui/features/conversations/document_widgets.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Aller'**
+  String get aller;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
