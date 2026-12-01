@@ -45,6 +45,15 @@ android {
         }
     }
 
+    // Lot 6.5 (ADR-063) : bibliothèques natives (Flutter, Privio, appels) compressées dans
+    // l'APK : environ 45 → 24 Mo à télécharger (arm64). Android les décompresse à
+    // l'installation (≈ 17 Mo de plus dans le téléphone).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (keystorePath != null) {

@@ -145,8 +145,8 @@ jobs:
               echo "::error::$(basename "$f") dépasse $max Mo"; return 1
             fi
           }
-          check "$GITHUB_WORKSPACE/apk/privio-0.1.0+${{ github.run_number }}-arm64.apk" 45
-          check "$GITHUB_WORKSPACE/apk/privio-0.1.0+${{ github.run_number }}-32bits.apk" 40
+          check "$GITHUB_WORKSPACE/apk/privio-0.1.0+${{ github.run_number }}-arm64.apk" 28
+          check "$GITHUB_WORKSPACE/apk/privio-0.1.0+${{ github.run_number }}-32bits.apk" 25
       - uses: actions/upload-artifact@v7
         with:
           path: apk/privio-0.1.0+${{ github.run_number }}-arm64.apk

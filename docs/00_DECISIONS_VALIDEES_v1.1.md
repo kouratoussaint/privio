@@ -517,3 +517,9 @@ Visionneuse PDF lisible, « 3 pages » au pluriel, bulle document plus compacte 
 « .pdf », détails sur une ligne). Fenêtre de mise à jour datée (« Version du 30 novembre
 2026 »), anciennes versions repliées, « Plus tard » mémorisé 24 h pour la même version,
 bandeau sur une ligne, APK des versions installées effacés du téléphone (ADR-062).
+
+## Amendement 41 — APK allégé (1er décembre 2026, lot 6.5)
+Les bibliothèques natives sont compressées dans l'APK : environ 24 Mo à télécharger au
+lieu de 45 (arm64), pour l'installation comme pour chaque mise à jour. Contrepartie :
+environ 17 Mo de plus dans le téléphone. Pas de réduction R8 ni de retouche des sons et
+polices pour l'instant (ADR-063).

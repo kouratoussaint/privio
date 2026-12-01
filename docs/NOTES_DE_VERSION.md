@@ -14,6 +14,11 @@ disponible (lot 6.4, ADR-060). À chaque livraison, ajouter une entrée **en hau
 Chaque version verte de la CI sur `main` est publiée automatiquement si l'application a
 changé ; la note reprend les entrées pas encore publiées.
 
+## Privio plus léger
+### Améliorations
+- Privio pèse environ deux fois moins à télécharger : les mises à jour consomment moins
+  de données mobiles.
+
 ## Documents et mises à jour plus clairs
 ### Améliorations
 - Les documents prennent moins de place dans la discussion et le nombre de pages est

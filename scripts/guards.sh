@@ -51,4 +51,7 @@ check "Clé de service uniquement dans les fonctions serveur (jamais dans l'app 
 check "Typographie française des textes de l'application (espaces fines, apostrophes ’)" \
   python3 scripts/typo_fr.py --check apps/mobile/lib/ui apps/mobile/lib/state apps/mobile/lib/core/errors apps/mobile/lib/domain apps/mobile/lib/l10n/app_fr.arb
 
+check "APK léger : bibliothèques natives compressées (lot 6.5, ADR-063)" \
+  bash -c "grep -q 'useLegacyPackaging = true' apps/mobile/android/app/build.gradle.kts || echo 'useLegacyPackaging absent'"
+
 exit $FAIL
