@@ -14,6 +14,12 @@ disponible (lot 6.4, ADR-060). À chaque livraison, ajouter une entrée **en hau
 Chaque version verte de la CI sur `main` est publiée automatiquement si l'application a
 changé ; la note reprend les entrées pas encore publiées.
 
+
+## Sondages lisibles
+### Corrections
+- Votre propre sondage est maintenant bien lisible dans votre bulle : question, choix,
+  nombre de votes et barres s'affichent en blanc.
+
 ## Mises à jour, vidéos et documents plus pratiques
 ### Ajouts
 - Les mises à jour se téléchargent en arrière-plan : vous pouvez fermer Privio, une

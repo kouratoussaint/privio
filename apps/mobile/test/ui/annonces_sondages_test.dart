@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:privio/core/theme/privio_palette.dart';
 import 'package:privio/app.dart';
 import 'package:privio/domain/models/account.dart';
 import 'package:privio/ui/features/conversations/polls.dart';
@@ -212,6 +213,48 @@ void main() {
     expect(find.text('Dessert · 2 votes'), findsOneWidget);
     expect(find.text('Awa'), findsNWidgets(2));
     expect(find.text('Vous'), findsNWidgets(2));
+  });
+
+  testWidgets('correctif : son propre sondage est lisible dans sa bulle violette', (tester) async {
+    final deps = _deps();
+    deps.messaging.seedGroup('g1', 'Famille', members: const {'u2': 'member', 'u3': 'member'});
+    final m = deps.messaging.receivePoll('g1', 'u1', 'Quel jour ?', [
+      'Samedi',
+      'Dimanche',
+    ], anonymous: false);
+    deps.messaging.peerVotes(m.id, 'u2', [0]);
+    await _start(tester, deps);
+    await _tap(tester, 'conversation.g1');
+    await _tap(tester, 'poll.${m.id}.option.1');
+    final ctx = tester.element(find.byKey(Key('poll.${m.id}')));
+    final p = PrivioPalette.of(ctx);
+    Color? colorOf(String text) => tester
+        .widget<Text>(
+          find.descendant(of: find.byKey(Key('poll.${m.id}')), matching: find.text(text)),
+        )
+        .style
+        ?.color;
+    expect(colorOf('Quel jour ?'), p.onBubbleOut, reason: 'question en blanc');
+    expect(colorOf('Samedi'), p.onBubbleOut, reason: 'choix en blanc');
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(of: find.byKey(Key('poll.${m.id}.option.0')), matching: find.text('1')),
+          )
+          .style
+          ?.color,
+      p.onBubbleOut,
+      reason: 'compteurs en blanc',
+    );
+    final bars = tester.widgetList<LinearProgressIndicator>(
+      find.descendant(
+        of: find.byKey(Key('poll.${m.id}')),
+        matching: find.byType(LinearProgressIndicator),
+      ),
+    );
+    expect(bars.every((b) => b.color == p.onBubbleOut), isTrue, reason: 'barres blanches');
+    final unvote = tester.widget<TextButton>(find.byKey(Key('poll.${m.id}.unvote')));
+    expect(unvote.style?.foregroundColor?.resolve({}), p.onBubbleOut, reason: 'boutons lisibles');
   });
 
   testWidgets('groupe « Annonces » : un membre vote au sondage de l’administrateur', (

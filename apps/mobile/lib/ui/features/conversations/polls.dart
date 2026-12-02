@@ -294,8 +294,18 @@ class _PollContentState extends ConsumerState<PollContent> {
     if (poll == null) return Text(question);
     final total = poll.totalVotes;
     final showResults = poll.voted || poll.closed || widget.outgoing;
-    final accent = p.accentText;
-    final muted = theme.colorScheme.onSurfaceVariant;
+    // Correctif du 02/12/2026 : dans sa propre bulle (violette), le sondage prend les
+    // couleurs de la bulle (texte blanc, barres blanches) au lieu de celles d'un fond clair.
+    final out = widget.outgoing;
+    final fg = out ? p.onBubbleOut : p.onBubbleIn;
+    final accent = out ? p.onBubbleOut : p.accentText;
+    final muted = out ? p.bubbleOutMeta : theme.colorScheme.onSurfaceVariant;
+    final idle = out ? p.bubbleOutMeta : theme.colorScheme.outline;
+    final track = accent.withValues(alpha: out ? 0.28 : 0.15);
+    final buttons = TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      foregroundColor: accent,
+    );
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 220, maxWidth: 300),
       child: Column(
@@ -311,7 +321,10 @@ class _PollContentState extends ConsumerState<PollContent> {
               Expanded(
                 child: Text(
                   question,
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
                 ),
               ),
             ],
@@ -336,6 +349,9 @@ class _PollContentState extends ConsumerState<PollContent> {
               showResults: showResults,
               enabled: !poll.closed && !_busy,
               accent: accent,
+              foreground: fg,
+              idle: idle,
+              track: track,
               onTap: () => _tap(poll, i),
             ),
           const SizedBox(height: PrivioSpacing.xs),
@@ -353,14 +369,14 @@ class _PollContentState extends ConsumerState<PollContent> {
               if (poll.voted && !poll.closed)
                 TextButton(
                   key: Key('poll.${widget.message.id}.unvote'),
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  style: buttons,
                   onPressed: _busy ? null : () => unawaited(_vote(const [])),
                   child: Text(L.t.sondageRetirerVote),
                 ),
               if (poll.byOption != null && total > 0)
                 TextButton(
                   key: Key('poll.${widget.message.id}.show_votes'),
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  style: buttons,
                   onPressed: () => _showVotes(poll),
                   child: Text(L.t.sondageVoirVotes),
                 ),
@@ -383,6 +399,9 @@ class _PollOption extends StatelessWidget {
     required this.showResults,
     required this.enabled,
     required this.accent,
+    required this.foreground,
+    required this.idle,
+    required this.track,
     required this.onTap,
   });
 
@@ -394,6 +413,11 @@ class _PollOption extends StatelessWidget {
   final bool showResults;
   final bool enabled;
   final Color accent;
+
+  /// Texte du choix, case non cochée, fond de la barre (couleurs de la bulle).
+  final Color foreground;
+  final Color idle;
+  final Color track;
   final VoidCallback onTap;
 
   @override
@@ -417,11 +441,25 @@ class _PollOption extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 20, color: selected ? accent : theme.colorScheme.outline),
+                  Icon(icon, size: 20, color: selected ? accent : idle),
                   const SizedBox(width: PrivioSpacing.s),
-                  Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: foreground,
+                        fontWeight: selected ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
                   if (showResults)
-                    Text('$count', style: theme.textTheme.labelMedium?.copyWith(color: accent)),
+                    Text(
+                      '$count',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                 ],
               ),
               if (showResults)
@@ -433,7 +471,7 @@ class _PollOption extends StatelessWidget {
                       value: total == 0 ? 0 : count / total,
                       minHeight: 6,
                       color: accent,
-                      backgroundColor: accent.withValues(alpha: 0.15),
+                      backgroundColor: track,
                     ),
                   ),
                 ),
