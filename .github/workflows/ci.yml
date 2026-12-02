@@ -3,6 +3,8 @@ name: CI Privio
 on:
   push:
     branches: [main, develop]
+    # Un commit vide ou ne touchant que la documentation ne déclenche pas la CI : pour
+    # relancer une publication bloquée, utiliser une modification hors de ces chemins.
     paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
