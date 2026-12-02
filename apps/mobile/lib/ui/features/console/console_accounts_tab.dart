@@ -13,6 +13,7 @@ import '../../core/motion/motion.dart';
 import '../../core/widgets/avatar.dart';
 import '../../core/widgets/settings_card.dart';
 import '../../core/widgets/state_views.dart';
+import 'console_rights.dart';
 import 'console_ui.dart';
 import 'console_reports_tab.dart';
 import 'console_pilot_tab.dart' show OverridesCard;
@@ -503,6 +504,83 @@ class _AccountViewState extends ConsumerState<AccountView> {
       ..showSnackBar(SnackBar(content: Text(m)));
   }
 
+  /// Lot 5.11 (ADR-068) : nom et description, restriction, effacer les messages,
+  /// supprimer le compte. Motif obligatoire ; « SUPPRIMER » à taper pour l'irréversible.
+  Future<void> _rights(ConsoleAccount a, String action) async {
+    final target = '@${a.handle} · ${a.displayName}';
+    final admin = ref.read(adminApiProvider);
+    Future<void> Function()? run;
+    String done = '';
+    switch (action) {
+      case 'edit_profile':
+        final r = await showDialog<(String, String?, String)>(
+          context: context,
+          builder: (_) => ProfileEditDialog(target: '@${a.handle}', name: a.displayName),
+        );
+        if (r == null) return;
+        run = () => admin.updateProfile(a.userId, displayName: r.$1, about: r.$2, note: r.$3);
+        done = 'Profil modifié.';
+      case 'restrict':
+        final current = ref.read(consoleRestrictionProvider(a.userId)).value;
+        final r = await showDialog<(bool, bool, int?, String)>(
+          context: context,
+          builder: (_) => RestrictionDialog(target: target, current: current),
+        );
+        if (r == null) return;
+        run = () =>
+            admin.setRestriction(a.userId, noMedia: r.$1, noGroups: r.$2, days: r.$3, note: r.$4);
+        done = r.$1 || r.$2 ? 'Compte restreint.' : 'Restriction levée.';
+      case 'clear_messages':
+        final note = await showDialog<String>(
+          context: context,
+          builder: (_) => RightsDecisionDialog(
+            title: 'Effacer ses messages',
+            target: target,
+            effect:
+                'Tous les messages envoyés par ce compte disparaissent, dans toutes ses '
+                'discussions et groupes, sans être lus. C’est définitif.',
+            confirmWord: true,
+            danger: true,
+          ),
+        );
+        if (note == null) return;
+        run = () async {
+          final n = await admin.clearAccountMessages(a.userId, note);
+          done = '$n message${n > 1 ? 's' : ''} effacé${n > 1 ? 's' : ''}.';
+        };
+      default:
+        final note = await showDialog<String>(
+          context: context,
+          builder: (_) => RightsDecisionDialog(
+            title: 'Supprimer le compte',
+            target: target,
+            effect:
+                'Le compte, son profil et ses messages sont supprimés pour toujours\u202F; ses '
+                'groupes passent à un autre membre. Le numéro pourra servir à un nouveau '
+                'compte.',
+            confirmWord: true,
+            danger: true,
+          ),
+        );
+        if (note == null) return;
+        run = () => admin.deleteAccount(a.userId, note);
+        done = 'Compte supprimé.';
+    }
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      await run();
+      _refresh();
+      ref.invalidate(consoleRestrictionProvider(a.userId));
+      _toast(done);
+      if (action == 'delete_account') widget.onBack();
+    } on Object catch (e) {
+      _toast(toAppFailure(e).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _refresh() {
     ref
       ..invalidate(consoleAccountProvider(widget.userId))
@@ -668,6 +746,16 @@ class _AccountViewState extends ConsumerState<AccountView> {
                   label: 'Notifications',
                   value: devices.any((d) => d.active && d.push) ? 'Activées' : 'Désactivées',
                 ),
+                // Lot 5.11 : restriction en cours.
+                if (ref.watch(consoleRestrictionProvider(a.userId)).value case final r?) ...[
+                  const SettingsDivider(),
+                  _InfoRow(
+                    key: const Key('account.restriction'),
+                    icon: Icons.do_not_disturb_on_outlined,
+                    label: 'Limites',
+                    value: restrictionLabel(r),
+                  ),
+                ],
                 if (twoStep != null) ...[
                   const SettingsDivider(),
                   _InfoRow(
@@ -744,8 +832,51 @@ class _AccountViewState extends ConsumerState<AccountView> {
                       null,
                       'reset_handle',
                     ),
+                  // Lot 5.11 : tous les droits (sans lire les messages).
+                  if (role.moderates)
+                    const _Action(
+                      'account.edit_profile',
+                      'Modifier le nom',
+                      Icons.edit_outlined,
+                      null,
+                      'edit_profile',
+                    ),
+                  if (role.moderates)
+                    const _Action(
+                      'account.restrict',
+                      'Restreindre…',
+                      Icons.do_not_disturb_on_outlined,
+                      _amber,
+                      'restrict',
+                    ),
+                  if (role.isOwner)
+                    const _Action(
+                      'account.clear_messages',
+                      'Effacer ses messages',
+                      Icons.delete_sweep_outlined,
+                      _red,
+                      'clear_messages',
+                    ),
+                  if (role.isOwner)
+                    const _Action(
+                      'account.delete',
+                      'Supprimer le compte',
+                      Icons.person_remove_outlined,
+                      _red,
+                      'delete_account',
+                    ),
                 ],
-                onTap: _busy ? null : (action) => _act(a, action),
+                onTap: _busy
+                    ? null
+                    : (action) =>
+                          const {
+                            'edit_profile',
+                            'restrict',
+                            'clear_messages',
+                            'delete_account',
+                          }.contains(action)
+                          ? _rights(a, action)
+                          : _act(a, action),
               ),
             ),
           // Lot 5.9 : exceptions (propriétaire).

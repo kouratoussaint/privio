@@ -456,9 +456,18 @@ String journalTypeOf(String action) => switch (action) {
   'account_list' ||
   'lift' ||
   'avatar_remove' ||
-  'handle_reset' => 'accounts',
+  'handle_reset' ||
+  'profile_edit' ||
+  'restriction' ||
+  'account_delete' => 'accounts',
   'moderation' || 'evidence' || 'appeal' => 'reports',
-  'group_close' || 'group_reopen' || 'group_delete' => 'groups',
+  'group_close' ||
+  'group_reopen' ||
+  'group_delete' ||
+  'group_member' ||
+  'group_update' ||
+  'group_settings' ||
+  'messages_clear' => 'groups',
   'policy' ||
   'reserved_handle' ||
   'template' ||

@@ -109,6 +109,46 @@ abstract interface class AdminApi {
   /// close, reopen, delete (renvoie null après une suppression).
   Future<ConsoleGroup?> groupAction(String id, String action, String note);
 
+  // Lot 5.11 (ADR-068) : tous les droits sur les comptes et les groupes (sans lire les
+  // messages) ; motif obligatoire, tout est journalisé.
+  Future<void> updateProfile(
+    String userId, {
+    required String displayName,
+    String? about,
+    required String note,
+  });
+  Future<ConsoleRestriction?> restriction(String userId);
+  Future<void> setRestriction(
+    String userId, {
+    required bool noMedia,
+    required bool noGroups,
+    int? days,
+    required String note,
+  });
+  Future<int> clearAccountMessages(String userId, String note);
+  Future<void> deleteAccount(String userId, String note);
+  Future<List<ConsoleGroupMember>> groupMembers(String id);
+
+  /// [action] : 'remove', 'admin', 'member' ou 'owner' (transfert).
+  Future<ConsoleGroup> groupMember(String id, String userId, String action, String note);
+  Future<ConsoleGroup> groupUpdate(
+    String id, {
+    String? title,
+    String? description,
+    bool removePhoto = false,
+    required String note,
+  });
+
+  /// [readErase] : 0 (coupé), 30, 300 ou 3600 ; null : inchangé.
+  Future<ConsoleGroup> groupSettings(
+    String id, {
+    String? posting,
+    String? infoEditing,
+    int? readErase,
+    required String note,
+  });
+  Future<int> clearGroupMessages(String id, String note);
+
   Future<List<ConsoleTemplate>> templates();
 
   /// [id] null : nouvelle réponse type.
@@ -539,6 +579,117 @@ class SupabaseAdminApi implements AdminApi {
     );
     return r == null ? null : ConsoleGroup.fromJson(Map<String, dynamic>.from(r as Map));
   });
+
+  @override
+  Future<void> updateProfile(
+    String userId, {
+    required String displayName,
+    String? about,
+    required String note,
+  }) => _call('console_update_profile', {
+    'p_user_id': userId,
+    'p_display_name': displayName,
+    'p_about': about,
+    'p_note': note,
+  });
+
+  @override
+  Future<ConsoleRestriction?> restriction(String userId) => _guard(() async {
+    final r = await _client.rpc<dynamic>('console_restriction', params: {'p_user_id': userId});
+    return r == null ? null : ConsoleRestriction.fromJson(Map<String, dynamic>.from(r as Map));
+  });
+
+  @override
+  Future<void> setRestriction(
+    String userId, {
+    required bool noMedia,
+    required bool noGroups,
+    int? days,
+    required String note,
+  }) => _call('console_set_restriction', {
+    'p_user_id': userId,
+    'p_no_media': noMedia,
+    'p_no_groups': noGroups,
+    'p_days': days,
+    'p_note': note,
+  });
+
+  @override
+  Future<int> clearAccountMessages(String userId, String note) => _guard(
+    () async => (await _client.rpc<dynamic>(
+      'console_clear_account_messages',
+      params: {'p_user_id': userId, 'p_note': note},
+    ) as num).toInt(),
+  );
+
+  @override
+  Future<void> deleteAccount(String userId, String note) => _call('console_delete_account', {
+    'p_user_id': userId,
+    'p_confirmation': 'SUPPRIMER',
+    'p_note': note,
+  });
+
+  @override
+  Future<List<ConsoleGroupMember>> groupMembers(String id) => _guard(() async {
+    final r = await _client.rpc<dynamic>('console_group_members', params: {'p_id': id});
+    return [
+      for (final m in (r as List? ?? const []))
+        ConsoleGroupMember.fromJson(Map<String, dynamic>.from(m as Map)),
+    ];
+  });
+
+  @override
+  Future<ConsoleGroup> groupMember(String id, String userId, String action, String note) async =>
+      ConsoleGroup.fromJson(
+        await _map('console_group_member', {
+          'p_id': id,
+          'p_user_id': userId,
+          'p_action': action,
+          'p_note': note,
+        }),
+      );
+
+  @override
+  Future<ConsoleGroup> groupUpdate(
+    String id, {
+    String? title,
+    String? description,
+    bool removePhoto = false,
+    required String note,
+  }) async => ConsoleGroup.fromJson(
+    await _map('console_group_update', {
+      'p_id': id,
+      'p_title': title,
+      'p_description': description,
+      'p_remove_photo': removePhoto,
+      'p_note': note,
+    }),
+  );
+
+  @override
+  Future<ConsoleGroup> groupSettings(
+    String id, {
+    String? posting,
+    String? infoEditing,
+    int? readErase,
+    required String note,
+  }) async => ConsoleGroup.fromJson(
+    await _map('console_group_settings', {
+      'p_id': id,
+      'p_posting': posting,
+      'p_info_editing': infoEditing,
+      'p_read_erase': readErase,
+      'p_note': note,
+    }),
+  );
+
+  @override
+  Future<int> clearGroupMessages(String id, String note) => _guard(
+    () async => (await _client.rpc<dynamic>(
+      'console_clear_group_messages',
+      params: {'p_id': id, 'p_note': note},
+    ) as num).toInt(),
+  );
 
   @override
   Future<List<ConsoleTemplate>> templates() async =>

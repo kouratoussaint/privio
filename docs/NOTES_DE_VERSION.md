@@ -15,6 +15,10 @@ Chaque version verte de la CI sur `main` est publiée automatiquement si l'appli
 changé ; la note reprend les entrées pas encore publiées.
 
 
+## Amélioration de la console
+### Améliorations
+- Amélioration de la console.
+
 ## Sondages lisibles
 ### Corrections
 - Votre propre sondage est maintenant bien lisible dans votre bulle : question, choix,

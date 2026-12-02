@@ -152,6 +152,10 @@ class _ConsoleJournalTabState extends ConsumerState<ConsoleJournalTab> {
   }
 }
 
+/// Lot 5.11 : membre et groupe d'une action sur un groupe.
+String _member(JournalEntry e) => '@${e.detail['handle'] ?? '—'}';
+String _group(JournalEntry e) => 'groupe «\u202F${e.detail['group'] ?? '—'}\u202F»';
+
 String _who(JournalEntry e) {
   final h = e.detail['handle'] as String?;
   final g = e.detail['group'] as String?;
@@ -191,6 +195,25 @@ String journalText(JournalEntry e, String unit) => switch (e.action) {
         ? 'Identifiant ${_who(e)} libéré'
         : 'Identifiant ${_who(e)} réservé',
   'lift' => 'Réactivation de ${_who(e)}',
+  // Lot 5.11
+  'profile_edit' => 'Nom ou description de ${_who(e)} modifiés',
+  'restriction' =>
+    e.detail['no_media'] == true || e.detail['no_groups'] == true
+        ? 'Restriction de ${_who(e)}'
+        : 'Restriction de ${_who(e)} levée',
+  'account_delete' => 'Compte ${_who(e)} supprimé',
+  'messages_clear' =>
+    e.detail['scope'] == 'group'
+        ? 'Messages du ${_who(e)} effacés (${e.detail['count'] ?? 0})'
+        : 'Messages de ${_who(e)} effacés (${e.detail['count'] ?? 0})',
+  'group_member' => switch (e.detail['action']) {
+    'remove' => '${_member(e)} retiré du ${_group(e)}',
+    'admin' => '${_member(e)} nommé administrateur du ${_group(e)}',
+    'member' => '${_member(e)} n’est plus administrateur du ${_group(e)}',
+    _ => '${_member(e)} devient propriétaire du ${_group(e)}',
+  },
+  'group_update' => '${_group(e)} modifié',
+  'group_settings' => 'Réglages du ${_group(e)} modifiés',
   'appeal' =>
     'Contestation de ${_who(e)}\u202F: ${e.detail['lift'] == true ? 'suspension levée' : 'suspension maintenue'}',
   'moderation' => switch (e.detail['action']) {
@@ -245,7 +268,16 @@ class _EntryTile extends StatelessWidget {
         'avatar_remove' => Icons.hide_image_outlined,
         'handle_reset' || 'reserved_handle' => Icons.alternate_email,
         'team' || 'team_add' || 'team_role' || 'team_remove' => Icons.badge_outlined,
-        'group_close' || 'group_reopen' || 'group_delete' => Icons.groups_outlined,
+        'group_close' ||
+        'group_reopen' ||
+        'group_delete' ||
+        'group_member' ||
+        'group_update' ||
+        'group_settings' => Icons.groups_outlined,
+        'profile_edit' => Icons.edit_outlined,
+        'restriction' => Icons.do_not_disturb_on_outlined,
+        'account_delete' => Icons.person_remove_outlined,
+        'messages_clear' => Icons.delete_sweep_outlined,
         'site' => Icons.link_off_rounded,
         'template' => Icons.quickreply_outlined,
         _ => Icons.visibility_outlined,

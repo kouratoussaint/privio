@@ -7397,5 +7397,21 @@
   "aller": "Aller",
   "@aller": {
     "description": "Écran : ui/features/conversations/document_widgets.dart"
+  },
+  "compteRestreint": "L’équipe Privio a limité cette action sur votre compte pour le moment.",
+  "@compteRestreint": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "profilInvalide": "Nom (1 à 40 caractères) ou description (140 au plus) invalide.",
+  "@profilInvalide": {
+    "description": "Écran : core/errors/app_failure.dart"
+  },
+  "groupeVideParPrivio": "Les messages de ce groupe ont été effacés par Privio",
+  "@groupeVideParPrivio": {
+    "description": "Écran : domain/models/messaging.dart"
+  },
+  "privioA": "Privio a",
+  "@privioA": {
+    "description": "Écran : ui/features/conversations/chat_screen.dart"
   }
 }

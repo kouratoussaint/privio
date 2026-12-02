@@ -9129,6 +9129,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aller'**
   String get aller;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'L’équipe Privio a limité cette action sur votre compte pour le moment.'**
+  String get compteRestreint;
+
+  /// Écran : core/errors/app_failure.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom (1 à 40 caractères) ou description (140 au plus) invalide.'**
+  String get profilInvalide;
+
+  /// Écran : domain/models/messaging.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Les messages de ce groupe ont été effacés par Privio'**
+  String get groupeVideParPrivio;
+
+  /// Écran : ui/features/conversations/chat_screen.dart
+  ///
+  /// In fr, this message translates to:
+  /// **'Privio a'**
+  String get privioA;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

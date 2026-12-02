@@ -2401,7 +2401,12 @@ class _MessageList extends StatelessWidget {
         final ttl = m.systemTtlSeconds;
         final erase = m.systemEraseSeconds;
         if (erase != null) {
-          final who = m.senderId == me ? L.t.vousAvez : '${m.senderName ?? peerName} a';
+          // Lot 5.11 : réglé depuis la console (aucun membre comme auteur).
+          final who = m.senderId == null
+              ? L.t.privioA
+              : m.senderId == me
+              ? L.t.vousAvez
+              : '${m.senderName ?? peerName} a';
           items.add(
             _SystemNotice(
               key: Key('system.${m.id}'),

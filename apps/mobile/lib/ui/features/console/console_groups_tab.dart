@@ -10,11 +10,14 @@ import '../../core/widgets/state_views.dart';
 import 'console_accounts_tab.dart' show ConsolePager;
 import 'console_moderation_tab.dart' show TemplatePicker;
 import 'console_pilot_tab.dart' show OverridesCard;
+import 'console_rights.dart';
 import 'console_ui.dart';
 import 'console_screen.dart' show ConsoleBackHandler;
 
 /// Lot 5.8 — « Groupes » (propriétaire et modérateurs) : titre, type, membres, création,
 /// signalements. Jamais les messages. Fermer, rouvrir ou supprimer, motif obligatoire.
+/// Lot 5.11 : membres et rôles, propriété, nom, description, photo, réglages, vider les
+/// messages (sans les lire).
 class ConsoleGroupsTab extends ConsumerStatefulWidget {
   const ConsoleGroupsTab({super.key});
 
@@ -242,6 +245,71 @@ class _GroupViewState extends ConsumerState<_GroupView> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Lot 5.11 (ADR-068) : modifier, régler, vider les messages (sans les lire).
+  Future<void> _rights(ConsoleGroup g, String action) async {
+    final admin = ref.read(adminApiProvider);
+    Future<Object?> Function()? run;
+    var done = '';
+    switch (action) {
+      case 'edit':
+        final r = await showDialog<(String, String, bool, String)>(
+          context: context,
+          builder: (_) => GroupEditDialog(group: g),
+        );
+        if (r == null) return;
+        run = () =>
+            admin.groupUpdate(g.id, title: r.$1, description: r.$2, removePhoto: r.$3, note: r.$4);
+        done = 'Groupe modifié.';
+      case 'settings':
+        final r = await showDialog<(String, String, int, String)>(
+          context: context,
+          builder: (_) => GroupSettingsDialog(group: g),
+        );
+        if (r == null) return;
+        run = () => admin.groupSettings(
+          g.id,
+          posting: r.$1,
+          infoEditing: r.$2,
+          readErase: r.$3,
+          note: r.$4,
+        );
+        done = 'Réglages enregistrés.';
+      default:
+        final note = await showDialog<String>(
+          context: context,
+          builder: (_) => RightsDecisionDialog(
+            title: 'Vider les messages',
+            target: g.title,
+            effect:
+                'Tous les messages du groupe disparaissent pour tous les membres, sans être '
+                'lus. Les membres voient «\u202FLes messages de ce groupe ont été effacés par '
+                'Privio\u202F». C’est définitif.',
+            confirmWord: true,
+            danger: true,
+          ),
+        );
+        if (note == null) return;
+        run = () async {
+          final n = await admin.clearGroupMessages(g.id, note);
+          done = '$n message${n > 1 ? 's' : ''} effacé${n > 1 ? 's' : ''}.';
+          return n;
+        };
+    }
+    if (!mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await run();
+      ref.invalidate(_groupProvider(g.id));
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(done)));
+    } on Object catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(toAppFailure(e).message)));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final group = ref.watch(_groupProvider(widget.id));
@@ -266,6 +334,8 @@ class _GroupViewState extends ConsumerState<_GroupView> {
                 Text(g.title, key: const Key('group.title'), style: theme.textTheme.titleLarge),
                 const SizedBox(height: PrivioSpacing.s),
                 Text(g.announcement ? 'Groupe «\u202FAnnonces\u202F»' : 'Groupe'),
+                if (g.description case final d? when d.isNotEmpty)
+                  Text(d, key: const Key('group.description')),
                 Text(
                   '${g.members} membres, dont ${g.admins} administrateur${g.admins > 1 ? 's' : ''}',
                 ),
@@ -316,6 +386,29 @@ class _GroupViewState extends ConsumerState<_GroupView> {
                     icon: const Icon(Icons.lock_outline),
                     label: const Text('Fermer le groupe'),
                   ),
+                // Lot 5.11
+                if (!g.closed) ...[
+                  OutlinedButton.icon(
+                    key: const Key('group.edit'),
+                    onPressed: _busy ? null : () => _rights(g, 'edit'),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Modifier'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('group.settings'),
+                    onPressed: _busy ? null : () => _rights(g, 'settings'),
+                    icon: const Icon(Icons.tune),
+                    label: const Text('Réglages'),
+                  ),
+                ],
+                if (ref.watch(consoleMeProvider).value?.role.isOwner ?? false)
+                  OutlinedButton.icon(
+                    key: const Key('group.clear'),
+                    style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                    onPressed: _busy ? null : () => _rights(g, 'clear'),
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                    label: const Text('Vider les messages…'),
+                  ),
                 FilledButton.icon(
                   key: const Key('group.delete'),
                   style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.error),
@@ -326,6 +419,8 @@ class _GroupViewState extends ConsumerState<_GroupView> {
               ],
             ),
           ),
+          // Lot 5.11 : membres et rôles.
+          GroupMembersCard(group: g, onChanged: () => ref.invalidate(_groupProvider(g.id))),
           // Lot 5.9 : exceptions (propriétaire).
           if (ref.watch(consoleMeProvider).value?.role.isOwner ?? false)
             OverridesCard(scope: 'group', id: g.id),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/models/console_team.dart';
 import '../domain/models/moderation.dart';
 import 'console_providers.dart';
 import 'messaging_providers.dart';
@@ -67,6 +68,17 @@ final consoleAccountProvider = FutureProvider.autoDispose.family<ConsoleAccount,
 );
 
 /// Lot 8.4a : vérification en deux étapes d'un compte (console).
+/// Lot 5.11 : restriction en cours d'un compte (null : aucune).
+final consoleRestrictionProvider = FutureProvider.autoDispose.family<ConsoleRestriction?, String>(
+  (ref, userId) => ref.watch(adminApiProvider).restriction(userId),
+);
+
+/// Lot 5.11 : membres d'un groupe et leurs rôles.
+final consoleGroupMembersProvider = FutureProvider.autoDispose
+    .family<List<ConsoleGroupMember>, String>(
+      (ref, id) => ref.watch(adminApiProvider).groupMembers(id),
+    );
+
 final consoleTwoStepProvider = FutureProvider.autoDispose.family<ConsoleTwoStep, String>(
   (ref, userId) => ref.watch(adminApiProvider).twoStep(userId),
 );

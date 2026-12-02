@@ -5430,4 +5430,17 @@ class AppLocalizationsMos extends AppLocalizations {
 
   @override
   String get aller => 'Aller';
+
+  @override
+  String get compteRestreint =>
+      'L’équipe Privio a limité cette action sur votre compte pour le moment.';
+
+  @override
+  String get profilInvalide => 'Nom (1 à 40 caractères) ou description (140 au plus) invalide.';
+
+  @override
+  String get groupeVideParPrivio => 'Les messages de ce groupe ont été effacés par Privio';
+
+  @override
+  String get privioA => 'Privio a';
 }

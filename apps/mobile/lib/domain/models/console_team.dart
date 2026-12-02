@@ -94,7 +94,17 @@ class ConsoleGroup {
     this.ownerHandle,
     this.reportsOpen = 0,
     this.reports90d = 0,
+    this.description,
+    this.infoEditing = 'all',
+    this.readEraseSeconds,
+    this.hasPhoto = false,
   });
+
+  /// Lot 5.11 : description, qui modifie les infos, effacer après lecture, photo.
+  final String? description;
+  final String infoEditing;
+  final int? readEraseSeconds;
+  final bool hasPhoto;
 
   final String id;
   final String title;
@@ -122,6 +132,59 @@ class ConsoleGroup {
     ownerHandle: j['owner_handle'] as String?,
     reportsOpen: (j['reports_open'] as num?)?.toInt() ?? 0,
     reports90d: (j['reports_90d'] as num?)?.toInt() ?? 0,
+    description: j['description'] as String?,
+    infoEditing: j['info_editing'] as String? ?? 'all',
+    readEraseSeconds: (j['read_erase_seconds'] as num?)?.toInt(),
+    hasPhoto: j['has_photo'] as bool? ?? false,
+  );
+}
+
+/// Lot 5.11 : membre d'un groupe vu par la console (jamais de numéro ni de message).
+class ConsoleGroupMember {
+  const ConsoleGroupMember({
+    required this.userId,
+    required this.handle,
+    required this.displayName,
+    required this.role,
+    this.joinedAt,
+    this.protected = false,
+  });
+
+  final String userId;
+  final String handle;
+  final String displayName;
+
+  /// 'owner', 'admin' ou 'member'.
+  final String role;
+  final DateTime? joinedAt;
+
+  /// Compte de l'équipe : ne peut pas être retiré.
+  final bool protected;
+
+  factory ConsoleGroupMember.fromJson(Map<String, dynamic> j) => ConsoleGroupMember(
+    userId: j['user_id'] as String,
+    handle: j['handle'] as String? ?? '',
+    displayName: j['display_name'] as String? ?? '',
+    role: j['role'] as String? ?? 'member',
+    joinedAt: _date(j['joined_at']),
+    protected: j['protected'] as bool? ?? false,
+  );
+}
+
+/// Lot 5.11 : restriction d'un compte (sans suspension).
+class ConsoleRestriction {
+  const ConsoleRestriction({this.noMedia = false, this.noGroups = false, this.until, this.note});
+
+  final bool noMedia;
+  final bool noGroups;
+  final DateTime? until;
+  final String? note;
+
+  factory ConsoleRestriction.fromJson(Map<String, dynamic> j) => ConsoleRestriction(
+    noMedia: j['no_media'] as bool? ?? false,
+    noGroups: j['no_groups'] as bool? ?? false,
+    until: _date(j['until']),
+    note: j['note'] as String?,
   );
 }
 

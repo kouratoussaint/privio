@@ -4113,6 +4113,139 @@ class FakeAdminApi implements AdminApi {
     );
   }
 
+  // Lot 5.11 : tous les droits.
+  final List<(String, String, String?, String)> profileEdits = [];
+  final Map<String, ConsoleRestriction> restrictions = {};
+  final List<(String, String)> clearedAccounts = [];
+  final List<(String, String)> deletedAccounts = [];
+  final Map<String, List<ConsoleGroupMember>> groupMemberLists = {};
+  final List<(String, String, String, String)> memberActions = [];
+  final List<(String, String?, String?, bool, String)> groupUpdates = [];
+  final List<(String, String?, String?, int?, String)> groupSettingsCalls = [];
+  final List<(String, String)> clearedGroups = [];
+
+  @override
+  Future<void> updateProfile(
+    String userId, {
+    required String displayName,
+    String? about,
+    required String note,
+  }) async {
+    if (accounts[userId]?.protected ?? false) throw const AppFailure(FailureCode.adminProtected);
+    profileEdits.add((userId, displayName, about, note));
+  }
+
+  @override
+  Future<ConsoleRestriction?> restriction(String userId) async => restrictions[userId];
+
+  @override
+  Future<void> setRestriction(
+    String userId, {
+    required bool noMedia,
+    required bool noGroups,
+    int? days,
+    required String note,
+  }) async {
+    if (!noMedia && !noGroups) {
+      restrictions.remove(userId);
+    } else {
+      restrictions[userId] = ConsoleRestriction(
+        noMedia: noMedia,
+        noGroups: noGroups,
+        until: days == null ? null : DateTime.now().add(Duration(days: days)),
+        note: note,
+      );
+    }
+  }
+
+  @override
+  Future<int> clearAccountMessages(String userId, String note) async {
+    clearedAccounts.add((userId, note));
+    return 4;
+  }
+
+  @override
+  Future<void> deleteAccount(String userId, String note) async {
+    if (accounts[userId]?.protected ?? false) throw const AppFailure(FailureCode.adminProtected);
+    deletedAccounts.add((userId, note));
+  }
+
+  @override
+  Future<List<ConsoleGroupMember>> groupMembers(String id) async =>
+      groupMemberLists[id] ?? const [];
+
+  @override
+  Future<ConsoleGroup> groupMember(String id, String userId, String action, String note) async {
+    memberActions.add((id, userId, action, note));
+    final list = [...?groupMemberLists[id]];
+    if (action == 'remove') {
+      list.removeWhere((m) => m.userId == userId);
+    } else {
+      for (final (i, m) in list.indexed) {
+        String role = m.role;
+        if (m.userId == userId) role = action;
+        if (action == 'owner' && m.role == 'owner' && m.userId != userId) role = 'admin';
+        list[i] = ConsoleGroupMember(
+          userId: m.userId,
+          handle: m.handle,
+          displayName: m.displayName,
+          role: role,
+          protected: m.protected,
+        );
+      }
+    }
+    groupMemberLists[id] = list;
+    return groups[id]!;
+  }
+
+  @override
+  Future<ConsoleGroup> groupUpdate(
+    String id, {
+    String? title,
+    String? description,
+    bool removePhoto = false,
+    required String note,
+  }) async {
+    groupUpdates.add((id, title, description, removePhoto, note));
+    final g = groups[id]!;
+    return groups[id] = ConsoleGroup(
+      id: g.id,
+      title: title ?? g.title,
+      description: description,
+      members: g.members,
+      admins: g.admins,
+      ownerHandle: g.ownerHandle,
+    );
+  }
+
+  @override
+  Future<ConsoleGroup> groupSettings(
+    String id, {
+    String? posting,
+    String? infoEditing,
+    int? readErase,
+    required String note,
+  }) async {
+    groupSettingsCalls.add((id, posting, infoEditing, readErase, note));
+    final g = groups[id]!;
+    return groups[id] = ConsoleGroup(
+      id: g.id,
+      title: g.title,
+      posting: posting ?? g.posting,
+      infoEditing: infoEditing ?? g.infoEditing,
+      readEraseSeconds: readErase == 0 ? null : readErase,
+      members: g.members,
+      admins: g.admins,
+      ownerHandle: g.ownerHandle,
+    );
+  }
+
+  @override
+  Future<int> clearGroupMessages(String id, String note) async {
+    clearedGroups.add((id, note));
+    return 12;
+  }
+
   final List<ConsoleTemplate> templateList = [
     const ConsoleTemplate(
       id: 'tpl-s1',

@@ -859,6 +859,8 @@ String? groupEventText(ChatMessage m, {required String? me}) {
           ? ev(() => L.t.evtPostingAdminsMine, () => L.t.evtPostingAdminsOther(a))
           : ev(() => L.t.evtPostingAllMine, () => L.t.evtPostingAllOther(a)),
     'closed' => L.t.ceGroupeEteFermePar2,
+    // Lot 5.11 : groupe vidé depuis la console.
+    'cleared' => L.t.groupeVideParPrivio,
     // Lot 5.8 : groupe rouvert depuis la console.
     'reopened' => L.t.groupReopenedByPrivio,
     'info_editing' =>

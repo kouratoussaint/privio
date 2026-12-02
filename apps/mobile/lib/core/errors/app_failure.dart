@@ -70,6 +70,12 @@ enum FailureCode {
   callKindUnavailable,
   // Lot 5.5 : fonctionnalité coupée dans la console ; inscriptions fermées.
   featureDisabled,
+
+  /// Lot 5.11 : compte restreint par l'équipe (médias ou création de groupes).
+  accountRestricted,
+
+  /// Lot 5.11 : nom ou description refusés.
+  profileInvalid,
   signupsClosed,
   viewOnceUnavailable,
   phoneTaken,
@@ -223,6 +229,8 @@ class AppFailure implements Exception {
     FailureCode.callEnded => L.t.callEndedError,
     FailureCode.callKindUnavailable => L.t.callKindUnavailableError,
     FailureCode.featureDisabled => L.t.featureDisabledError,
+    FailureCode.accountRestricted => L.t.compteRestreint,
+    FailureCode.profileInvalid => L.t.profilInvalide,
     FailureCode.signupsClosed => L.t.signupsClosedError,
     FailureCode.notOwner => L.t.seulProprietaireGroupePeutFaire,
     FailureCode.roleInvalid => L.t.cetteActionNEstPas,
@@ -357,6 +365,8 @@ const _serverCodes = <String, FailureCode>{
   'CALL_ENDED': FailureCode.callEnded,
   'CALL_KIND_UNAVAILABLE': FailureCode.callKindUnavailable,
   'FEATURE_DISABLED': FailureCode.featureDisabled,
+  'ACCOUNT_RESTRICTED': FailureCode.accountRestricted,
+  'PROFILE_INVALID': FailureCode.profileInvalid,
   'SIGNUPS_CLOSED': FailureCode.signupsClosed,
   'VIEW_ONCE_UNAVAILABLE': FailureCode.viewOnceUnavailable,
   'GIF_UNAVAILABLE': FailureCode.gifUnavailable,

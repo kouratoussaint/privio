@@ -542,3 +542,9 @@ défaut ; jamais en données mobiles ni en Mode éco (ADR-066).
 ## Amendement 45 — Visionneuse PDF et lecteur vidéo (1er décembre 2026, lot 7.11)
 « Aller à la page » et fond clair dans la visionneuse PDF ; son coupé et plein écran en
 paysage dans le lecteur vidéo (ADR-067).
+
+## Amendement 46 — Console : tous les droits (2 décembre 2026, lot 5.11)
+Depuis la console : modifier le profil, limiter (médias, création de groupe), effacer les
+messages ou supprimer un compte ; gérer membres, rôles, propriété, nom, description, photo,
+réglages et messages d'un groupe, sans jamais lire les messages. Suppression, effacement
+et transfert de propriété réservés au propriétaire ; motif et journal toujours (ADR-068).
