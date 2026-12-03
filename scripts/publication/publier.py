@@ -14,8 +14,12 @@ encore publiées, avec leurs rubriques « ### Ajouts », « ### Améliorations �
 « ### Corrections ». Une entrée portant la ligne « Obligatoire : oui » rend la version
 obligatoire (les versions plus anciennes ne s'ouvrent plus que sur la mise à jour).
 
+Lot 6.2 (ADR-069, décision F1) : le même script publie sur le canal « production »
+(étiquettes « production-0.1.0-N », canal « canal-production »), lancé à la main par le
+workflow « Publier en production » une fois la version validée sur téléphone.
+
 Usage : publier.py --build N --commit SHA --arm64 APK --b32 APK [--repo propriétaire/dépôt]
-        [--canal staging] [--essai]   (--essai : affiche sans rien publier)
+        [--canal staging|production] [--essai]   (--essai : affiche sans rien publier)
 """
 import argparse
 import hashlib
@@ -86,6 +90,12 @@ def manifeste(ancien, canal, build, commit, apks, notes, maintenant):
             "published_titles": list(dict.fromkeys((ancien or {}).get("published_titles", []) + publiees))}
 
 
+def drapeaux_version(canal):
+    """Lot 6.2 (ADR-069) : une version de production est une version à part entière (la plus
+    récente affichée sur la page du dépôt) ; une version staging reste une préversion."""
+    return ["--latest"] if canal == "production" else ["--prerelease", "--latest=false"]
+
+
 def corps_release(notes):
     lignes = []
     for n in notes:
@@ -118,7 +128,7 @@ def main():
     p.add_argument("--arm64", required=True)
     p.add_argument("--b32", required=True)
     p.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "kouratoussaint/privio"))
-    p.add_argument("--canal", default="staging")
+    p.add_argument("--canal", default="staging", choices=["staging", "production"])
     p.add_argument("--essai", action="store_true")
     a = p.parse_args()
     canal_tag = f"canal-{a.canal}"
@@ -166,7 +176,7 @@ def main():
     # 3. Publication : la version, puis le canal (les téléphones ne voient la version
     #    qu'une fois ses fichiers en ligne).
     sh("gh", "release", "create", tag, *fichiers, "--repo", a.repo, "--target", a.commit,
-       "--prerelease", "--title", f"Privio 0.1.0+{a.build} ({a.canal})",
+       *drapeaux_version(a.canal), "--title", f"Privio 0.1.0+{a.build} ({a.canal})",
        "--notes-file", str(travail / "notes.md"))
     if sh("gh", "release", "view", canal_tag, "--repo", a.repo, check=False).returncode != 0:
         sh("gh", "release", "create", canal_tag, "--repo", a.repo, "--target", a.commit,

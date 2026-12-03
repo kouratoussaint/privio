@@ -1,0 +1,137 @@
+# Lot 6.2 (ADR-069, décision E1) — contenu de la sauvegarde quotidienne.
+#
+# Chaque table de la base doit figurer ici, sinon la CI échoue
+# (scripts/sauvegarde/verifier_tables.sh) : une nouvelle table n'entre jamais dans la
+# sauvegarde, ni n'en sort, sans décision.
+#
+#   garde  : données sauvegardées (comptes, groupes, réglages, console)
+#   exclu  : jamais sauvegardé — contenu des messages et des médias, codes et jetons de
+#            connexion, journaux techniques et données passagères
+#
+# La structure de toutes les tables (schéma) est toujours sauvegardée.
+
+# --- Comptes et connexion
+garde auth.users
+garde auth.identities
+garde auth.instances
+garde auth.mfa_factors
+garde auth.mfa_recovery_code_sets
+garde auth.mfa_recovery_codes
+garde auth.webauthn_credentials
+garde auth.custom_oauth_providers
+garde auth.oauth_clients
+garde auth.saml_providers
+garde auth.sso_domains
+garde auth.sso_providers
+garde auth.scim_users
+exclu auth.audit_log_entries
+exclu auth.flow_state
+exclu auth.mfa_amr_claims
+exclu auth.mfa_challenges
+exclu auth.oauth_authorizations
+exclu auth.oauth_client_states
+exclu auth.oauth_consents
+exclu auth.one_time_tokens
+exclu auth.refresh_tokens
+exclu auth.saml_relay_states
+exclu auth.scim_tokens
+exclu auth.sessions
+exclu auth.webauthn_challenges
+exclu auth.schema_migrations
+garde public.profiles
+garde public.devices
+garde public.blocks
+garde private.privacy_settings
+garde private.reminder_settings
+garde private.connection_settings
+garde private.user_contacts
+garde private.contact_nicknames
+garde private.in_person_verifications
+garde private.push_tokens
+garde private.two_step
+garde private.account_restrictions
+garde private.reserved_handles
+garde private.signup_allowed_phones
+exclu private.signup_codes
+exclu private.signup_passes
+exclu private.verification_codes
+exclu private.two_step_sessions
+exclu private.connection_requests
+
+# --- Discussions et groupes (sans les messages)
+garde public.conversations
+garde public.conversation_members
+garde private.conversation_privacy
+garde private.group_invitations
+garde private.group_invite_codes
+garde private.group_join_requests
+garde private.group_removals
+garde private.group_deletion_notices
+exclu public.messages
+exclu public.message_reactions
+exclu public.message_hidden
+exclu private.message_favorites
+exclu private.message_mentions
+exclu private.message_pins
+exclu private.polls
+exclu private.poll_votes
+exclu private.link_previews
+exclu private.read_erasures
+exclu private.receipt_marks
+exclu private.view_once_opens
+exclu private.expiry_reminders
+exclu private.clear_requests
+
+# --- Médias (les fichiers ne sont jamais sauvegardés ; tables internes de Storage
+#     non modifiables par le rôle postgres)
+garde storage.buckets
+exclu storage.buckets_analytics
+exclu storage.buckets_vectors
+exclu storage.iceberg_namespaces
+exclu storage.iceberg_tables
+exclu storage.vector_indexes
+exclu storage.objects
+exclu storage.s3_multipart_uploads
+exclu storage.s3_multipart_uploads_parts
+exclu storage.migrations
+exclu private.media_objects
+exclu private.user_stickers
+exclu private.photo_quota_daily
+exclu private.video_quota_daily
+exclu private.document_quota_daily
+
+# --- Appels
+garde private.call_settings
+garde private.calls
+garde private.call_reports
+garde private.group_calls
+garde private.group_call_participants
+exclu private.call_signals
+exclu private.presence
+
+# --- Console, modération, réglages du service
+garde private.console_staff
+garde private.console_devices
+garde private.console_templates
+garde private.admin_audit
+garde private.admin_alerts
+garde private.sanctions
+garde private.policies
+garde private.policy_definitions
+garde private.policy_history
+garde private.runtime_settings
+garde private.scheduled_announcement
+garde private.preview_blocked_sites
+garde private.daily_stats
+garde private.sms_log
+exclu private.reports
+exclu private.push_log
+exclu private.rate_limit_hits
+
+# --- Tâches planifiées et plateforme
+garde cron.job
+garde supabase_functions.hooks
+exclu cron.job_run_details
+exclu net._http_response
+exclu net.http_request_queue
+exclu supabase_functions.migrations

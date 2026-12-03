@@ -17,7 +17,7 @@ les règles, la façon de travailler et la suite. Il ne contient **aucun secret*
   fonctions RPC, Realtime, Storage, Edge Functions Deno, pg_cron, pg_net), Firebase Cloud
   Messaging, GitHub Actions. Les solutions gratuites ou open source sont privilégiées.
 - **Environnements** : `dev` = Supabase local (numéros de test +226 70 00 00 01 à 06, code
-  123456) ; `staging` = projet Supabase hébergé gratuit ; `production` reste à créer au lot 6.2.
+  123456) ; `staging` = projet Supabase hébergé gratuit, qui sert aussi de **production** (lot 6.2, Twilio) ; canal de mise à jour « production » publié à la main après validation, sauvegarde chiffrée chaque nuit (docs/SAUVEGARDE.md).
 - **Firebase** : projet `privio-e1ef4`, application `com.privio.app`.
 - **Compte administrateur** (console dans l'application) : +226 75 49 35 18. C'est le
   **propriétaire** de la console ; depuis le lot 5.8, il ajoute des modérateurs et des
@@ -177,7 +177,6 @@ les règles, la façon de travailler et la suite. Il ne contient **aucun secret*
 3. **8.2b** : traductions mooré et dioula, mises de côté pour l'instant.
 
 **Décisions encore ouvertes** :
-- B6/B7 : sauvegardes, budget, fournisseur SMS ;
 - B9/B10 : numéros recyclés, documents légaux ;
 - validation du logo.
 

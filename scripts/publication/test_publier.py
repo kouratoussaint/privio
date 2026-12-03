@@ -28,6 +28,10 @@ Obligatoire : oui
 
 
 class Tests(unittest.TestCase):
+    def test_drapeaux_version(self):
+        self.assertEqual(publier.drapeaux_version("production"), ["--latest"])
+        self.assertEqual(publier.drapeaux_version("staging"), ["--prerelease", "--latest=false"])
+
     def test_lecture(self):
         e = publier.lire_notes(TEXTE)
         self.assertEqual([x["title"] for x in e], ["Mises à jour dans l'application", "Documents PDF"])

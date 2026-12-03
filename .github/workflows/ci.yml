@@ -30,6 +30,8 @@ jobs:
       - run: scripts/guards.sh
       # Lot 6.4 : script de publication des versions (notes, version obligatoire).
       - run: python3 -m unittest scripts/publication/test_publier.py
+      # Lot 6.2 : filtres de la sauvegarde (tables gardées, objets des schémas gérés).
+      - run: python3 -m unittest scripts/sauvegarde/test_sauvegarde.py
 
   base-de-donnees:
     name: Migrations, RLS, Auth, messagerie, vocaux et photos (Supabase local)
@@ -65,6 +67,14 @@ jobs:
           test "$(psql "$DB" -tAc "select count(*) from storage.buckets where id in ('videos','video-parts','documents') and not public")" = "3"
           echo "✅ purge pg_cron chaque minute ; ✅ politique Realtime « user:<id> » active"
           echo "✅ effacement physique des fichiers planifié chaque minute ; ✅ buckets « voice », « photos », « avatars », « videos », « video-parts », « documents » privés"
+      - name: Sauvegarde — chaque table classée (garde ou exclu), messages et médias exclus
+        run: DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres scripts/sauvegarde/verifier_tables.sh
+      # Lot 6.2 (ADR-069) : sauvegarde chiffrée de la base remplie par le test d'intégration,
+      # remise à neuf sans migration, restauration, puis comparaison (données gardées,
+      # droits, politiques, déclencheurs, tâches, historique). Le lint suivant porte sur la
+      # base restaurée.
+      - name: Sauvegarde — restauration complète vérifiée
+        run: scripts/sauvegarde/test_restauration.sh
       - name: Lint SQL
         run: supabase db lint --level error --fail-on error
       - if: always()

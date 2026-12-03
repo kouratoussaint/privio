@@ -548,3 +548,10 @@ Depuis la console : modifier le profil, limiter (médias, création de groupe), 
 messages ou supprimer un compte ; gérer membres, rôles, propriété, nom, description, photo,
 réglages et messages d'un groupe, sans jamais lire les messages. Suppression, effacement
 et transfert de propriété réservés au propriétaire ; motif et journal toujours (ADR-068).
+
+## Amendement 47 — Production, sauvegardes, canal de production (2 décembre 2026, lot 6.2)
+Le projet staging sert aussi de production (Twilio). Comptes de test gardés ; inscription
+ouverte à tous les pays ; coût des SMS tenu par la limite horaire de Supabase et l'alerte de
+la console. Sauvegarde chiffrée quotidienne gardée 7 jours, sans messages ni médias,
+restauration rejouée par la CI. Canal « production » publié seulement après validation
+sur téléphone (ADR-069). Tranche B6 et B7.

@@ -1,0 +1,51 @@
+name: Sauvegarde quotidienne de la base
+
+# Lot 6.2 (ADR-069, décision E1) : chaque nuit, sauvegarde CHIFFRÉE (AES-256) du projet
+# Supabase (staging, qui sert aussi de production), gardée 7 jours dans les artefacts de
+# GitHub Actions. Contenu : structure, comptes, groupes, réglages, console — jamais les
+# messages, les médias, les codes ni les jetons (scripts/sauvegarde/tables.txt).
+# Restauration : docs/SAUVEGARDE.md.
+#
+# À configurer une fois : secret SAUVEGARDE_CLE (phrase de 20 caractères au moins), gardée
+# aussi hors de GitHub (sans elle, aucune sauvegarde ne peut être relue). Sans ce secret,
+# la sauvegarde échoue plutôt que de produire un fichier en clair.
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02 h 17 UTC (Ouagadougou), heure creuse
+  workflow_dispatch:
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sauvegarder:
+    name: Sauvegarder (chiffrée, 7 jours)
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: "2.122.1"
+      - name: Lier le projet
+        run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --password "$SUPABASE_DB_PASSWORD"
+      - name: Sauvegarder et chiffrer
+        env:
+          SAUVEGARDE_CLE: ${{ secrets.SAUVEGARDE_CLE }}
+        run: scripts/sauvegarde/sauvegarder.sh "$RUNNER_TEMP/sauvegarde" --linked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: privio-sauvegarde-${{ github.run_number }}
+          path: ${{ runner.temp }}/sauvegarde/*.gpg
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
