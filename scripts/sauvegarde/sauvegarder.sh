@@ -49,12 +49,13 @@ supabase db dump "${CONNEXION[@]}" -s supabase_migrations -f "$TRAVAIL/historiqu
 supabase db dump "${CONNEXION[@]}" --data-only --use-copy -s supabase_migrations -f "$TRAVAIL/historique_donnees.sql"
 cat "$TRAVAIL/historique_schema.sql" "$TRAVAIL/historique_donnees.sql" > "$CLAIR/historique.sql"
 # Tâches planifiées (pg_cron) : leurs lignes ne sortent pas dans l'export de données.
-supabase db query "${CONNEXION[@]}" -o json \
+supabase db query "${CONNEXION[@]}" --agent no -o json \
   "select jobname, schedule, command from cron.job order by jobid" > "$TRAVAIL/taches.json"
 python3 - "$TRAVAIL/taches.json" > "$CLAIR/taches.sql" <<'PY'
 import json, sys
 q = lambda v: "'" + str(v).replace("'", "''") + "'"
-lignes = json.load(open(sys.argv[1], encoding="utf-8"))["rows"]
+donnees = json.load(open(sys.argv[1], encoding="utf-8"))
+lignes = donnees["rows"] if isinstance(donnees, dict) else donnees
 for t in lignes:
     print(f"select cron.schedule({q(t['jobname'])}, {q(t['schedule'])}, {q(t['command'])});")
 print(f"-- {len(lignes)} tâches", file=sys.stderr)
