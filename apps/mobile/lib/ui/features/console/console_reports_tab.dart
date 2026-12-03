@@ -14,6 +14,7 @@ import '../../../state/moderation_providers.dart';
 import '../../../state/providers.dart';
 import '../../core/widgets/settings_card.dart';
 import 'console_moderation_tab.dart' show TemplatePicker;
+import 'console_note.dart';
 import 'console_screen.dart' show ConsoleBackHandler;
 import 'console_ui.dart';
 import '../../../domain/models/console_team.dart';
@@ -698,7 +699,7 @@ class DecisionDialog extends StatefulWidget {
 }
 
 class _DecisionDialogState extends State<DecisionDialog> {
-  final _note = TextEditingController();
+  final _note = RequiredField();
   int? _days = 7;
   String _reason = 'other';
 
@@ -775,6 +776,13 @@ class _DecisionDialogState extends State<DecisionDialog> {
             Text(widget.target, style: theme.textTheme.titleSmall),
             const SizedBox(height: PrivioSpacing.s),
             Text(effect, style: theme.textTheme.bodySmall),
+            const SizedBox(height: PrivioSpacing.m),
+            // Lot 5.8 : motifs de décision types ; lot 5.11-b : en haut, obligatoire annoncé.
+            ConsoleNoteField(
+              field: _note,
+              fieldKey: const Key('decision.note'),
+              onChanged: () => setState(() {}),
+            ),
             if (widget.action == 'suspend') ...[
               const SizedBox(height: PrivioSpacing.m),
               Wrap(
@@ -816,25 +824,6 @@ class _DecisionDialogState extends State<DecisionDialog> {
                 ],
               ),
             ],
-            const SizedBox(height: PrivioSpacing.m),
-            // Lot 5.8 : motifs de décision types.
-            TemplatePicker(
-              kind: 'decision',
-              onPick: (t) => setState(() {
-                _note.text = t;
-                _note.selection = TextSelection.collapsed(offset: t.length);
-              }),
-            ),
-            TextField(
-              key: const Key('decision.note'),
-              controller: _note,
-              maxLength: 500,
-              minLines: 2,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Motif (interne, jamais montré)'),
-            ),
           ],
         ),
       ),
@@ -842,9 +831,11 @@ class _DecisionDialogState extends State<DecisionDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         FilledButton(
           key: const Key('decision.confirm'),
-          onPressed: _note.text.trim().length < 3
-              ? null
-              : () => Navigator.pop(context, (_note.text.trim(), _days, _reason)),
+          onPressed: () {
+            if (validateFields(setState, [(_note, _note.text.length >= kNoteMin)])) {
+              Navigator.pop(context, (_note.text, _days, _reason));
+            }
+          },
           child: const Text('Confirmer'),
         ),
       ],

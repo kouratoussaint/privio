@@ -46,3 +46,11 @@ Migration `20261202000100_console_tous_droits.sql` (fonctions `console_*`, table
 `private.account_restrictions`, déclencheurs), test pgTAP `50_console_tous_droits`,
 écran `console_rights.dart`. Note de version volontairement courte : « Amélioration de la
 console ».
+
+## Complément 5.11-b (03/12/2026, décision C)
+Retour de téléphone : le bouton « Enregistrer » paraissait bloqué (grisé tant que le motif
+manquait, sans le dire). Désormais, dans toutes les fenêtres de décision de la console
+(comptes, groupes, signalements) : le motif est **en haut**, intitulé « Motif obligatoire »,
+avec « Jamais montré · n/3 minimum » ; le bouton reste **actif** et, s'il manque le motif, le
+nom ou « SUPPRIMER », il montre le champ en rouge, y fait défiler et y place le curseur.
+Champ commun : `console_note.dart`. Aucune règle ne change côté serveur.

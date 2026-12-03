@@ -7,46 +7,14 @@ import '../../../domain/models/console_team.dart';
 import '../../../state/console_providers.dart';
 import '../../../state/moderation_providers.dart';
 import '../../core/widgets/settings_card.dart';
-import 'console_moderation_tab.dart' show TemplatePicker;
+import 'console_note.dart';
 import 'console_ui.dart';
 
 /// Lot 5.11 (ADR-068) — la console a la main sur les comptes et les groupes, sans jamais
 /// lire les messages. Chaque décision demande un motif interne (journalisé, jamais
 /// montré) ; les actions irréversibles demandent en plus de taper « SUPPRIMER ».
-
-/// Champ « Motif » commun, avec les motifs types.
-class _NoteField extends StatelessWidget {
-  const _NoteField({required this.controller, required this.onChanged});
-
-  final TextEditingController controller;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      TemplatePicker(
-        kind: 'decision',
-        onPick: (t) {
-          controller.text = t;
-          controller.selection = TextSelection.collapsed(offset: t.length);
-          onChanged();
-        },
-      ),
-      TextField(
-        key: const Key('rights.note'),
-        controller: controller,
-        maxLength: 500,
-        minLines: 2,
-        maxLines: 4,
-        textCapitalization: TextCapitalization.sentences,
-        onChanged: (_) => onChanged(),
-        decoration: const InputDecoration(labelText: 'Motif (interne, jamais montré)'),
-      ),
-    ],
-  );
-}
+/// Lot 5.11-b : le motif est en haut de chaque fenêtre et le bouton reste actif (il montre
+/// ce qui manque au lieu d'être grisé).
 
 /// Décision simple ou irréversible : texte d'effet, motif, et « SUPPRIMER » à taper si
 /// [confirmWord]. Renvoie le motif.
@@ -71,8 +39,8 @@ class RightsDecisionDialog extends StatefulWidget {
 }
 
 class _RightsDecisionDialogState extends State<RightsDecisionDialog> {
-  final _note = TextEditingController();
-  final _word = TextEditingController();
+  final _note = RequiredField();
+  final _word = RequiredField();
 
   @override
   void dispose() {
@@ -81,8 +49,16 @@ class _RightsDecisionDialogState extends State<RightsDecisionDialog> {
     super.dispose();
   }
 
-  bool get _ready =>
-      _note.text.trim().length >= 3 && (!widget.confirmWord || _word.text.trim() == 'SUPPRIMER');
+  bool get _wordOk => _word.text == 'SUPPRIMER';
+
+  void _confirm() {
+    if (validateFields(setState, [
+      (_note, _note.text.length >= kNoteMin),
+      if (widget.confirmWord) (_word, _wordOk),
+    ])) {
+      Navigator.pop(context, _note.text);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,13 +80,21 @@ class _RightsDecisionDialogState extends State<RightsDecisionDialog> {
               ),
             ),
             const SizedBox(height: PrivioSpacing.m),
-            _NoteField(controller: _note, onChanged: () => setState(() {})),
+            ConsoleNoteField(
+              field: _note,
+              fieldKey: const Key('rights.note'),
+              onChanged: () => setState(() {}),
+            ),
             if (widget.confirmWord)
               TextField(
                 key: const Key('rights.confirm_word'),
-                controller: _word,
+                controller: _word.controller,
+                focusNode: _word.focus,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'Tapez SUPPRIMER pour confirmer'),
+                decoration: InputDecoration(
+                  labelText: 'Tapez SUPPRIMER pour confirmer',
+                  errorText: _word.showError && !_wordOk ? 'Tapez SUPPRIMER en majuscules' : null,
+                ),
               ),
           ],
         ),
@@ -122,7 +106,7 @@ class _RightsDecisionDialogState extends State<RightsDecisionDialog> {
           style: widget.danger
               ? FilledButton.styleFrom(backgroundColor: theme.colorScheme.error)
               : null,
-          onPressed: _ready ? () => Navigator.pop(context, _note.text.trim()) : null,
+          onPressed: _confirm,
           child: const Text('Confirmer'),
         ),
       ],
@@ -142,10 +126,10 @@ class ProfileEditDialog extends StatefulWidget {
 }
 
 class _ProfileEditDialogState extends State<ProfileEditDialog> {
-  late final _name = TextEditingController(text: widget.name);
+  late final _name = RequiredField(text: widget.name);
   final _about = TextEditingController();
   bool _clearAbout = false;
-  final _note = TextEditingController();
+  final _note = RequiredField();
 
   @override
   void dispose() {
@@ -157,7 +141,6 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = _name.text.trim().isNotEmpty && _note.text.trim().length >= 3;
     return AlertDialog(
       key: const Key('rights.profile'),
       title: const Text('Modifier le nom et la description'),
@@ -168,12 +151,21 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
           children: [
             Text(widget.target, style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: PrivioSpacing.s),
+            ConsoleNoteField(
+              field: _note,
+              fieldKey: const Key('rights.note'),
+              onChanged: () => setState(() {}),
+            ),
             TextField(
               key: const Key('rights.profile.name'),
-              controller: _name,
+              controller: _name.controller,
+              focusNode: _name.focus,
               maxLength: 40,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Nom affiché'),
+              decoration: InputDecoration(
+                labelText: 'Nom affiché',
+                errorText: _name.showError && _name.text.isEmpty ? 'Indiquez un nom' : null,
+              ),
             ),
             TextField(
               key: const Key('rights.profile.about'),
@@ -192,7 +184,6 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
               value: _clearAbout,
               onChanged: (v) => setState(() => _clearAbout = v ?? false),
             ),
-            _NoteField(controller: _note, onChanged: () => setState(() {})),
           ],
         ),
       ),
@@ -200,14 +191,20 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         FilledButton(
           key: const Key('rights.confirm'),
-          onPressed: ready
-              ? () => Navigator.pop(context, (
-                  _name.text.trim(),
-                  // null : inchangé ; '' : effacé.
-                  _clearAbout ? '' : (_about.text.trim().isEmpty ? null : _about.text.trim()),
-                  _note.text.trim(),
-                ))
-              : null,
+          onPressed: () {
+            if (!validateFields(setState, [
+              (_note, _note.text.length >= kNoteMin),
+              (_name, _name.text.isNotEmpty),
+            ])) {
+              return;
+            }
+            Navigator.pop(context, (
+              _name.text,
+              // null : inchangé ; '' : effacé.
+              _clearAbout ? '' : (_about.text.trim().isEmpty ? null : _about.text.trim()),
+              _note.text,
+            ));
+          },
           child: const Text('Enregistrer'),
         ),
       ],
@@ -230,7 +227,7 @@ class _RestrictionDialogState extends State<RestrictionDialog> {
   late bool _media = widget.current?.noMedia ?? true;
   late bool _groups = widget.current?.noGroups ?? false;
   int? _days = 7;
-  final _note = TextEditingController();
+  final _note = RequiredField();
 
   @override
   void dispose() {
@@ -256,6 +253,12 @@ class _RestrictionDialogState extends State<RestrictionDialog> {
               'La personne peut toujours lire et écrire du texte. Ce qui est coupé lui est '
               'refusé avec un message, sans motif.',
               style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: PrivioSpacing.s),
+            ConsoleNoteField(
+              field: _note,
+              fieldKey: const Key('rights.note'),
+              onChanged: () => setState(() {}),
             ),
             SwitchListTile(
               key: const Key('rights.restrict.media'),
@@ -297,8 +300,6 @@ class _RestrictionDialogState extends State<RestrictionDialog> {
                 key: const Key('rights.restrict.lift'),
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
               ),
-            const SizedBox(height: PrivioSpacing.s),
-            _NoteField(controller: _note, onChanged: () => setState(() {})),
           ],
         ),
       ),
@@ -306,9 +307,11 @@ class _RestrictionDialogState extends State<RestrictionDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         FilledButton(
           key: const Key('rights.confirm'),
-          onPressed: _note.text.trim().length >= 3
-              ? () => Navigator.pop(context, (_media, _groups, _days, _note.text.trim()))
-              : null,
+          onPressed: () {
+            if (validateFields(setState, [(_note, _note.text.length >= kNoteMin)])) {
+              Navigator.pop(context, (_media, _groups, _days, _note.text));
+            }
+          },
           child: Text(lifting ? 'Lever' : 'Restreindre'),
         ),
       ],
@@ -327,10 +330,10 @@ class GroupEditDialog extends StatefulWidget {
 }
 
 class _GroupEditDialogState extends State<GroupEditDialog> {
-  late final _title = TextEditingController(text: widget.group.title);
+  late final _title = RequiredField(text: widget.group.title);
   late final _desc = TextEditingController(text: widget.group.description ?? '');
   bool _removePhoto = false;
-  final _note = TextEditingController();
+  final _note = RequiredField();
 
   @override
   void dispose() {
@@ -342,7 +345,6 @@ class _GroupEditDialogState extends State<GroupEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = _title.text.trim().isNotEmpty && _note.text.trim().length >= 3;
     return AlertDialog(
       key: const Key('rights.group_edit'),
       title: const Text('Modifier le groupe'),
@@ -355,12 +357,22 @@ class _GroupEditDialogState extends State<GroupEditDialog> {
               'Les membres voient « Privio a renommé le groupe… ».',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            const SizedBox(height: PrivioSpacing.s),
+            ConsoleNoteField(
+              field: _note,
+              fieldKey: const Key('rights.note'),
+              onChanged: () => setState(() {}),
+            ),
             TextField(
               key: const Key('rights.group_edit.title'),
-              controller: _title,
+              controller: _title.controller,
+              focusNode: _title.focus,
               maxLength: 60,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Nom du groupe'),
+              decoration: InputDecoration(
+                labelText: 'Nom du groupe',
+                errorText: _title.showError && _title.text.isEmpty ? 'Indiquez un nom' : null,
+              ),
             ),
             TextField(
               key: const Key('rights.group_edit.description'),
@@ -377,7 +389,6 @@ class _GroupEditDialogState extends State<GroupEditDialog> {
                 value: _removePhoto,
                 onChanged: (v) => setState(() => _removePhoto = v ?? false),
               ),
-            _NoteField(controller: _note, onChanged: () => setState(() {})),
           ],
         ),
       ),
@@ -385,14 +396,15 @@ class _GroupEditDialogState extends State<GroupEditDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         FilledButton(
           key: const Key('rights.confirm'),
-          onPressed: ready
-              ? () => Navigator.pop(context, (
-                  _title.text.trim(),
-                  _desc.text.trim(),
-                  _removePhoto,
-                  _note.text.trim(),
-                ))
-              : null,
+          onPressed: () {
+            if (!validateFields(setState, [
+              (_note, _note.text.length >= kNoteMin),
+              (_title, _title.text.isNotEmpty),
+            ])) {
+              return;
+            }
+            Navigator.pop(context, (_title.text, _desc.text.trim(), _removePhoto, _note.text));
+          },
           child: const Text('Enregistrer'),
         ),
       ],
@@ -414,7 +426,7 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
   late String _posting = widget.group.posting == 'admins' ? 'admins' : 'all';
   late String _info = widget.group.infoEditing;
   late int _erase = widget.group.readEraseSeconds ?? 0;
-  final _note = TextEditingController();
+  final _note = RequiredField();
 
   @override
   void dispose() {
@@ -467,6 +479,12 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
         children: [
           Text(widget.group.title, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: PrivioSpacing.s),
+          ConsoleNoteField(
+            field: _note,
+            fieldKey: const Key('rights.note'),
+            onChanged: () => setState(() {}),
+          ),
+          const SizedBox(height: PrivioSpacing.s),
           _chips(
             'Qui peut écrire',
             const [('all', 'Tous les membres'), ('admins', 'Administrateurs')],
@@ -488,7 +506,6 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
             'rights.erase',
             (v) => _erase = v as int,
           ),
-          _NoteField(controller: _note, onChanged: () => setState(() {})),
         ],
       ),
     ),
@@ -496,9 +513,11 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
       FilledButton(
         key: const Key('rights.confirm'),
-        onPressed: _note.text.trim().length >= 3
-            ? () => Navigator.pop(context, (_posting, _info, _erase, _note.text.trim()))
-            : null,
+        onPressed: () {
+          if (validateFields(setState, [(_note, _note.text.length >= kNoteMin)])) {
+            Navigator.pop(context, (_posting, _info, _erase, _note.text));
+          }
+        },
         child: const Text('Enregistrer'),
       ),
     ],

@@ -15,6 +15,10 @@ Chaque version verte de la CI sur `main` est publiée automatiquement si l'appli
 changé ; la note reprend les entrées pas encore publiées.
 
 
+## Console plus simple à utiliser
+### Améliorations
+- Amélioration de la console.
+
 ## Amélioration de la console
 ### Améliorations
 - Amélioration de la console.

@@ -234,10 +234,10 @@ void main() {
     expect(find.textContaining('jamais visibles'), findsOneWidget);
     await tester.tap(find.byKey(const Key('group.close')));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<FilledButton>(find.byKey(const Key('group.action.confirm'))).onPressed,
-      isNull,
-    );
+    await tester.tap(find.byKey(const Key('group.action.confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Indiquez un motif · 0/3 minimum'), findsOneWidget);
+    expect(deps.admin.groupActions, isEmpty);
     await tester.tap(find.byKey(const Key('template.pick.tpl-d1')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('group.action.confirm')));

@@ -267,11 +267,11 @@ void main() {
     await tester.tap(find.byKey(const Key('dossier.suspend')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('decision.suspend')), findsOneWidget);
-    expect(
-      tester.widget<FilledButton>(find.byKey(const Key('decision.confirm'))).onPressed,
-      isNull,
-      reason: 'motif obligatoire',
-    );
+    // Lot 5.11-b : sans motif, la décision n'est pas envoyée et le motif est signalé.
+    await tester.tap(find.byKey(const Key('decision.confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Indiquez un motif · 0/3 minimum'), findsOneWidget);
+    expect(deps.admin.moderations, isEmpty);
     await tester.tap(find.byKey(const Key('decision.days.7')));
     await tester.enterText(find.byKey(const Key('decision.note')), 'Harcèlement répété');
     await tester.pump();

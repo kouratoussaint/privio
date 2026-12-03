@@ -112,8 +112,14 @@ Future<void> _note(WidgetTester tester, String text) async {
   await tester.pump();
 }
 
-bool _confirmEnabled(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.byKey(const Key('rights.confirm'))).onPressed != null;
+/// Lot 5.11-b : le bouton reste actif ; s'il manque quelque chose, la fenêtre reste
+/// ouverte et montre le champ en erreur, avec le curseur dedans.
+Future<void> _confirmRefused(WidgetTester tester, String error, String field) async {
+  await _tap(tester, 'rights.confirm');
+  expect(find.byKey(const Key('rights.confirm')), findsOneWidget, reason: 'fenêtre ouverte');
+  expect(find.text(error), findsOneWidget);
+  expect(tester.widget<TextField>(find.byKey(Key(field))).focusNode!.hasFocus, isTrue);
+}
 
 void main() {
   testWidgets('propriétaire : nom, restriction, effacer les messages, supprimer le compte', (
@@ -128,7 +134,17 @@ void main() {
     await _tap(tester, 'account.edit_profile');
     await tester.enterText(find.byKey(const Key('rights.profile.name')), 'Bob O.');
     await tester.pump();
-    expect(_confirmEnabled(tester), isFalse, reason: 'motif obligatoire');
+    // Motif en haut, annoncé obligatoire, avec un compteur jusqu'au minimum.
+    expect(find.text('Motif obligatoire'), findsOneWidget);
+    expect(find.text('Jamais montré · 0/3 minimum'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('rights.note'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('rights.profile.name'))).dy),
+    );
+    await _confirmRefused(tester, 'Indiquez un motif · 0/3 minimum', 'rights.note');
+    expect(deps.admin.profileEdits, isEmpty);
+    await _note(tester, 'No');
+    expect(find.text('Indiquez un motif · 2/3 minimum'), findsOneWidget);
     await _note(tester, 'Nom injurieux');
     await _tap(tester, 'rights.confirm');
     expect(deps.admin.profileEdits.single, ('u2', 'Bob O.', null, 'Nom injurieux'));
@@ -150,7 +166,8 @@ void main() {
     await _scrollIn(tester, 'account.view', 'account.clear_messages');
     await _tap(tester, 'account.clear_messages');
     await _note(tester, 'Messages de spam');
-    expect(_confirmEnabled(tester), isFalse, reason: 'SUPPRIMER exigé');
+    await _confirmRefused(tester, 'Tapez SUPPRIMER en majuscules', 'rights.confirm_word');
+    expect(deps.admin.clearedAccounts, isEmpty);
     await tester.enterText(find.byKey(const Key('rights.confirm_word')), 'SUPPRIMER');
     await tester.pump();
     await _tap(tester, 'rights.confirm');
@@ -227,7 +244,9 @@ void main() {
     expect(find.text('Marché de nuit'), findsWidgets);
     await _scrollIn(tester, 'group.view', 'group.settings');
     await _tap(tester, 'group.settings');
+    await tester.ensureVisible(find.byKey(const Key('rights.posting.admins')));
     await _tap(tester, 'rights.posting.admins');
+    await tester.ensureVisible(find.byKey(const Key('rights.erase.300')));
     await _tap(tester, 'rights.erase.300');
     await _note(tester, 'Trop de spam');
     await _tap(tester, 'rights.confirm');
@@ -237,7 +256,8 @@ void main() {
     await _scrollIn(tester, 'group.view', 'group.clear');
     await _tap(tester, 'group.clear');
     await _note(tester, 'Contenu illicite');
-    expect(_confirmEnabled(tester), isFalse);
+    await _confirmRefused(tester, 'Tapez SUPPRIMER en majuscules', 'rights.confirm_word');
+    expect(deps.admin.clearedGroups, isEmpty);
     await tester.enterText(find.byKey(const Key('rights.confirm_word')), 'SUPPRIMER');
     await tester.pump();
     await _tap(tester, 'rights.confirm');

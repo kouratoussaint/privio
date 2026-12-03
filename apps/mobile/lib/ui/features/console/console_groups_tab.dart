@@ -8,7 +8,7 @@ import '../../../state/console_providers.dart';
 import '../../core/widgets/settings_card.dart';
 import '../../core/widgets/state_views.dart';
 import 'console_accounts_tab.dart' show ConsolePager;
-import 'console_moderation_tab.dart' show TemplatePicker;
+import 'console_note.dart';
 import 'console_pilot_tab.dart' show OverridesCard;
 import 'console_rights.dart';
 import 'console_ui.dart';
@@ -446,7 +446,7 @@ class _GroupActionDialog extends StatefulWidget {
 }
 
 class _GroupActionDialogState extends State<_GroupActionDialog> {
-  final _note = TextEditingController();
+  final _note = RequiredField();
 
   @override
   void dispose() {
@@ -481,22 +481,10 @@ class _GroupActionDialogState extends State<_GroupActionDialog> {
             const SizedBox(height: PrivioSpacing.s),
             Text(effect, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: PrivioSpacing.m),
-            TemplatePicker(
-              kind: 'decision',
-              onPick: (t) => setState(() {
-                _note.text = t;
-                _note.selection = TextSelection.collapsed(offset: t.length);
-              }),
-            ),
-            TextField(
-              key: const Key('group.action.note'),
-              controller: _note,
-              maxLength: 500,
-              minLines: 2,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Motif (interne, jamais montré)'),
+            ConsoleNoteField(
+              field: _note,
+              fieldKey: const Key('group.action.note'),
+              onChanged: () => setState(() {}),
             ),
           ],
         ),
@@ -505,9 +493,11 @@ class _GroupActionDialogState extends State<_GroupActionDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         FilledButton(
           key: const Key('group.action.confirm'),
-          onPressed: _note.text.trim().length < 3
-              ? null
-              : () => Navigator.pop(context, _note.text.trim()),
+          onPressed: () {
+            if (validateFields(setState, [(_note, _note.text.length >= kNoteMin)])) {
+              Navigator.pop(context, _note.text);
+            }
+          },
           child: const Text('Confirmer'),
         ),
       ],
